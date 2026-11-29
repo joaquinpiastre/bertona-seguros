@@ -15,6 +15,7 @@ const TIPOS: Record<string, { label: string; tono: "rojo" | "ambar" | "azul" | "
   poliza_vencida: { label: "Póliza vencida", tono: "rojo" },
   por_renovar: { label: "Por renovar", tono: "ambar" },
   segundo_aviso: { label: "2.º aviso sin pago", tono: "rojo" },
+  tercer_aviso: { label: "3er aviso sin pago", tono: "rojo" },
   certificado: { label: "Certificado", tono: "gris" }, // avisos viejos del certificado por período (ya no se generan)
   refacturacion: { label: "Refacturar", tono: "rojo" },
 };
@@ -34,6 +35,10 @@ Contactanos al ${EMPRESA.telefonoVisible} o respondé este mensaje.`;
     case "segundo_aviso":
       return `${hola}
 Te avisamos hace unos días por el pago de tu ${pol} y todavía no lo registramos. Para que no quedes sin cobertura, ¿podés regularizarlo? Si ya pagaste, mandanos el comprobante.
+Contactanos al ${EMPRESA.telefonoVisible} o respondé este mensaje.`;
+    case "tercer_aviso":
+      return `${hola}
+Ya te enviamos tres avisos por el pago de tu ${pol} y todavía no lo registramos. Necesitamos que nos confirmes si querés seguir con el seguro (regularizando el pago) o si preferís darlo de baja: respondé este mensaje y lo resolvemos juntos.
 Contactanos al ${EMPRESA.telefonoVisible} o respondé este mensaje.`;
     case "refacturacion":
       return `${hola}
@@ -72,6 +77,7 @@ function Aviso({ a, resuelta }: { a: Row; resuelta?: boolean }) {
           {a.tipo === "siniestro" && a.datos && <> · <Link href={`/admin/siniestros/${a.datos}`} className="text-xs font-semibold text-brand-700 underline">Ver siniestro</Link></>}
           {a.tipo === "pago_informado" && <> · <Link href="/admin/comprobantes" className="text-xs font-semibold text-brand-700 underline">Ir a pagos informados</Link></>}
           {a.tipo === "segundo_aviso" && <> · <Link href="/admin/vencimientos?vista=todas&aviso=2" className="text-xs font-semibold text-brand-700 underline">Ir a Vencimientos</Link></>}
+          {a.tipo === "tercer_aviso" && <> · <Link href="/admin/vencimientos?vista=todas&aviso=3" className="text-xs font-semibold text-brand-700 underline">Ir a Vencimientos</Link></>}
         </div>
         {!resuelta && (
           <div className="flex flex-wrap items-start gap-2">

@@ -24,6 +24,12 @@ export async function cabeceras(): Promise<Record<string, string>> {
   return h;
 }
 
+/** Solo se redirige dentro del sitio (rutas que empiezan con una sola "/"): nunca a otra web, aunque llegue en un formulario. */
+const destinoSeguro = (url: unknown) => {
+  const u = String(url ?? "");
+  return u.startsWith("/") && !u.startsWith("//") && !u.startsWith("/\\") ? u : "/";
+};
+
 /** Consulta de datos para una pantalla. Redirige / 404 según indique el backend. */
 export async function dato<T = Row>(nombre: string, params: Record<string, string | number | undefined | null> = {}): Promise<T> {
   const { base } = config();
@@ -33,7 +39,7 @@ export async function dato<T = Row>(nombre: string, params: Record<string, strin
   if (r.status === 401) redirect("/ingresar");
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`Backend ${r.status}: ${j.error ?? "error"}`);
-  if (j.redirect) redirect(j.redirect);
+  if (j.redirect) redirect(destinoSeguro(j.redirect));
   if (j.notFound) notFound();
   return j as T;
 }
@@ -45,7 +51,7 @@ export async function accion(nombre: string, fd: FormData): Promise<void> {
   if (r.status === 401) redirect("/ingresar");
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`Backend ${r.status}: ${j.error ?? "error"}`);
-  if (j.redirect) redirect(j.redirect);
+  if (j.redirect) redirect(destinoSeguro(j.redirect));
 }
 
 export async function iniciarSesion(email: string, password: string): Promise<{ token?: string; rol?: string; error?: string }> {

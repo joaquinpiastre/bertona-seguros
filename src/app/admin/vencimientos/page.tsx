@@ -14,6 +14,35 @@ const pagar = (transferir?: string) =>
   `Podés abonar en efectivo en nuestra oficina (${DIRECCION_COMPLETA}) o por transferencia, e informar el pago desde "Pagar" en tu cuenta (${PORTAL_URL}, con tu DNI y contraseña). Podés pagar varias cuotas juntas con un solo recibo.` +
   (transferir?.trim() ? `\n\nDatos para transferir:\n${transferir.trim()}` : "");
 
+/**
+ * 3er aviso (el último): más firme pero cordial. Recuerda lo que debe, explica el riesgo de quedar sin cobertura y le pide que
+ * elija: seguir con el seguro (regularizando el pago) o darlo de baja.
+ */
+function mensajeTercerAviso(filas: Row[], transferir: string | undefined) {
+  const nombre = primerNombre(filas[0].cliente);
+  const vencidas = filas.filter((f) => f.atraso > 0);
+  const proximas = filas.filter((f) => f.atraso <= 0);
+  const linea = (f: Row) =>
+    `• ${detalleBien(f) || "Póliza"} — Póliza N° ${f.poliza} (${f.compania}) — Cuota ${f.numero} de ${f.cuotas_cant}, ${f.atraso > 0 ? `venció el ${fecha(f.venc)} (hace ${f.atraso} día${f.atraso === 1 ? "" : "s"})` : `vence el ${fecha(f.venc)}`}: ${money(f.importe)}`;
+  const partes = [
+    `Hola ${nombre}, te escribimos de Bertona Seguros. Este es nuestro tercer y último aviso.`,
+    "Ya te escribimos dos veces y todavía no registramos el pago de:",
+    ...vencidas.map(linea),
+    ...proximas.map(linea),
+  ];
+  if (vencidas.length) partes.push(`TOTAL ADEUDADO: ${money(filas[0].deuda_total)}`);
+  partes.push(
+    "Mientras la deuda siga pendiente, tu póliza puede quedar sin cobertura ante un siniestro, y no queremos que eso te pase.",
+    "Necesitamos que nos confirmes qué querés hacer:",
+    "1) Seguir con tu seguro: regularizá el pago a la brevedad.",
+    "2) Darlo de baja: respondé este mensaje y lo gestionamos por vos, sin vueltas.",
+    pagar(transferir),
+    "Si ya abonaste, mandanos el comprobante y lo actualizamos. Quedamos atentos a tu respuesta.",
+    `Consultas de cobranza: ${COBRANZA.visible}.`
+  );
+  return partes.join("\n");
+}
+
 /** Un solo mensaje por cliente con todo lo que debe: total, vehículos, pólizas, cuotas y vencimientos. El 2.º aviso es más firme. */
 function mensajeCliente(filas: Row[], transferir: string | undefined, aviso: 1 | 2) {
   const nombre = primerNombre(filas[0].cliente);
@@ -72,7 +101,7 @@ export default async function Vencimientos({ searchParams }: { searchParams: SP 
     g.filas.push(f);
   }
 
-  const filtroAviso = sp.aviso === "sin" || sp.aviso === "1" || sp.aviso === "2" ? sp.aviso : "";
+  const filtroAviso = sp.aviso === "sin" || sp.aviso === "1" || sp.aviso === "2" || sp.aviso === "3" ? sp.aviso : "";
   const volverA = `/admin/vencimientos?vista=${vista}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}${filtroAviso ? `&aviso=${filtroAviso}` : ""}`;
   const chip = (v: string, l: string) => (
     <Link key={v} href={`/admin/vencimientos?vista=${vista}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}${v ? `&aviso=${v}` : ""}`} className={`${filtroAviso === v ? btnPrimary : btnGhost} !px-3 !py-1.5 !text-xs`}>{l}</Link>
@@ -139,8 +168,8 @@ export default async function Vencimientos({ searchParams }: { searchParams: SP 
       ) : (
         <>
           <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-            <span className="font-semibold text-brand-900">Cobranza por WhatsApp (1er y 2.º aviso):</span>
-            {chip("", "Todos")}{chip("sin", "Sin avisar")}{chip("1", "Con 1er aviso")}{chip("2", "Con 2.º aviso")}
+            <span className="font-semibold text-brand-900">Cobranza por WhatsApp (1er, 2.º y 3er aviso):</span>
+            {chip("", "Todos")}{chip("sin", "Sin avisar")}{chip("1", "Con 1er aviso")}{chip("2", "Con 2.º aviso")}{chip("3", "Con 3er aviso")}
           </div>
           {clientes.length === 0 && <Card><p className="text-sm text-ink-soft">No hay cuotas para mostrar con este filtro.</p></Card>}
           <div className="space-y-4">
@@ -149,16 +178,22 @@ export default async function Vencimientos({ searchParams }: { searchParams: SP 
               // Cada cuota está sin avisar, con el 1er aviso o con el 2.º; los mensajes se arman solo con las cuotas que le tocan a cada aviso.
               const sin1 = g.filas.filter((f) => !f.aviso1);
               const con1 = g.filas.filter((f) => f.aviso1 && !f.aviso2);
+              const con2 = g.filas.filter((f) => f.aviso2 && !f.aviso3);
               const todas1 = sin1.length === 0;
               const todas2 = g.filas.every((f) => f.aviso2);
-              const ult = (campo: "aviso1" | "aviso2") => g.filas.map((f) => f[campo] as string | null).filter(Boolean).sort().at(-1) ?? undefined;
+              const todas3 = g.filas.every((f) => f.aviso3);
+              const ult = (campo: "aviso1" | "aviso2" | "aviso3") => g.filas.map((f) => f[campo] as string | null).filter(Boolean).sort().at(-1) ?? undefined;
               const ult1 = ult("aviso1");
               const ult2 = ult("aviso2");
+              const ult3 = ult("aviso3");
               const fecha2 = ult1 ? sumarDias(ult1, entreAvisos) : ""; // desde cuándo corresponde el 2.º aviso
               const temprano2 = !!fecha2 && fecha2 > h;
+              const fecha3 = ult2 ? sumarDias(ult2, entreAvisos) : ""; // desde cuándo corresponde el 3er aviso
+              const temprano3 = !!fecha3 && fecha3 > h;
               const wa1 = sin1.length ? waCliente(f0.telefono, mensajeCliente(sin1, d.transferir, 1)) : "";
               const wa2 = con1.length ? waCliente(f0.telefono, mensajeCliente(con1, d.transferir, 2)) : "";
-              const waRepetir = todas2 ? waCliente(f0.telefono, mensajeCliente(g.filas, d.transferir, 2)) : "";
+              const wa3 = con2.length ? waCliente(f0.telefono, mensajeTercerAviso(con2, d.transferir)) : "";
+              const waRepetir = todas3 ? waCliente(f0.telefono, mensajeTercerAviso(g.filas, d.transferir)) : "";
               const vencidas = g.filas.filter((f) => f.atraso > 0);
               const sumaVista = g.filas.reduce((s, f) => s + f.importe, 0);
               return (
@@ -167,7 +202,7 @@ export default async function Vencimientos({ searchParams }: { searchParams: SP 
                     <div>
                       <Link href={`/admin/clientes/${g.id}`} className="font-display text-xl font-semibold text-brand-900 hover:underline">{f0.cliente}</Link>
                       {f0.es_agencia && <> <Badge tono="azul">Agencia</Badge></>}
-                      {todas2 ? <> <Badge tono="verde">2.º aviso enviado</Badge></> : todas1 && <> <Badge tono="verde">1er aviso enviado</Badge></>}
+                      {todas3 ? <> <Badge tono="rojo">3er aviso enviado</Badge></> : todas2 ? <> <Badge tono="verde">2.º aviso enviado</Badge></> : todas1 && <> <Badge tono="verde">1er aviso enviado</Badge></>}
                       <p className="text-sm text-ink-soft">{f0.telefono || "Sin teléfono"} · {g.filas.length} cuota{g.filas.length === 1 ? "" : "s"} en esta vista</p>
                     </div>
                     <div className="text-right">
@@ -196,7 +231,7 @@ export default async function Vencimientos({ searchParams }: { searchParams: SP 
                         </span>
                         <span className="flex items-center gap-3">
                           <strong>{money(f.importe)}</strong>
-                          {f.aviso2 ? <Badge tono="azul">2.º aviso {fecha(f.aviso2)}</Badge> : f.aviso1 ? <Badge tono="gris">1er aviso {fecha(f.aviso1)}</Badge> : null}
+                          {f.aviso3 ? <Badge tono="rojo">3er aviso {fecha(f.aviso3)}</Badge> : f.aviso2 ? <Badge tono="azul">2.º aviso {fecha(f.aviso2)}</Badge> : f.aviso1 ? <Badge tono="gris">1er aviso {fecha(f.aviso1)}</Badge> : null}
                           {f.atraso > 0 ? <Badge tono="rojo">Vencida hace {f.atraso} d</Badge> : <Badge tono="ambar">{f.atraso === 0 ? "Vence hoy" : `Vence en ${-f.atraso} d`}</Badge>}
                           <LinkBtn sm variant="gold" href={`/admin/pagos/nuevo?cliente=${g.id}&cuota=${f.id}`}>Cobrar</LinkBtn>
                         </span>
@@ -214,14 +249,23 @@ export default async function Vencimientos({ searchParams }: { searchParams: SP 
                         confirmar={temprano2 ? `El 2.º aviso corresponde a partir del ${fecha(fecha2)} (${entreAvisos} días después del 1.º, enviado el ${fecha(ult1)}). ¿Querés enviarlo igual?` : undefined}
                         etiqueta={`Enviar 2.º aviso por WhatsApp${con1.length < g.filas.length ? ` (${con1.length} cuota${con1.length === 1 ? "" : "s"})` : ""}${temprano2 ? ` · desde el ${fecha(fecha2)}` : ""}`} />
                     )}
+                    {wa3 && (
+                      <EnviarAviso action={marcarAviso} ids={con2.map((f) => f.id)} url={wa3} aviso={3} destacado={!temprano3} volver={volverA}
+                        confirmar={temprano3
+                          ? `El 3er aviso corresponde a partir del ${fecha(fecha3)} (${entreAvisos} días después del 2.º, enviado el ${fecha(ult2)}). ¿Querés enviarlo igual?`
+                          : "El 3er aviso es el último: le pide al cliente que regularice o que confirme si quiere dar de baja la póliza. ¿Lo enviamos?"}
+                        etiqueta={`Enviar 3er aviso (último) por WhatsApp${con2.length < g.filas.length ? ` (${con2.length} cuota${con2.length === 1 ? "" : "s"})` : ""}${temprano3 ? ` · desde el ${fecha(fecha3)}` : ""}`} />
+                    )}
                     {waRepetir && (
-                      <EnviarAviso action={marcarAviso} ids={g.filas.map((f) => f.id)} url={waRepetir} aviso={2} destacado={false} volver={volverA}
-                        confirmar={`Ya le enviaste el 2.º aviso${ult2 ? ` el ${fecha(ult2)}` : ""}. ¿Querés enviarlo otra vez?`} etiqueta="Enviar el 2.º aviso de nuevo" />
+                      <EnviarAviso action={marcarAviso} ids={g.filas.map((f) => f.id)} url={waRepetir} aviso={3} destacado={false} volver={volverA}
+                        confirmar={`Ya le enviaste el 3er aviso${ult3 ? ` el ${fecha(ult3)}` : ""}. ¿Querés enviarlo otra vez?`} etiqueta="Enviar el 3er aviso de nuevo" />
                     )}
                     <AvisoCheck action={marcarAviso} ids={g.filas.map((f) => f.id)} aviso={1} marcado={todas1} volver={volverA}
                       texto={!todas1 && sin1.length < g.filas.length ? `${g.filas.length - sin1.length} de ${g.filas.length} cuotas` : undefined} />
                     <AvisoCheck action={marcarAviso} ids={g.filas.map((f) => f.id)} aviso={2} marcado={todas2} volver={volverA}
                       texto={!todas2 && g.filas.some((f) => f.aviso2) ? `${g.filas.filter((f) => f.aviso2).length} de ${g.filas.length} cuotas` : undefined} />
+                    <AvisoCheck action={marcarAviso} ids={g.filas.map((f) => f.id)} aviso={3} marcado={todas3} volver={volverA}
+                      texto={!todas3 && g.filas.some((f) => f.aviso3) ? `${g.filas.filter((f) => f.aviso3).length} de ${g.filas.length} cuotas` : undefined} />
                     {g.filas.length > 1 && <LinkBtn sm href={`/admin/pagos/nuevo?cliente=${g.id}&todas=${vencidas.length ? "vencidas" : "1"}`}>Cobrar varias juntas</LinkBtn>}
                   </div>
                 </section>
@@ -232,9 +276,10 @@ export default async function Vencimientos({ searchParams }: { searchParams: SP 
         </>
       )}
       <p className="mt-4 text-xs text-ink-soft">
-        Cada cuota tiene dos avisos: el 1er aviso y el 2.º aviso (el 2.º corresponde a los {entreAvisos} días del 1.º; si lo mandás antes, el sistema te pide confirmar). Los botones de WhatsApp abren la conversación con un solo mensaje por cliente
-        (total adeudado, cada vehículo o póliza, cuota, fecha, días de atraso y datos para transferir, que se cargan en Configuración) y dejan marcado el aviso con la fecha. Las casillas «1er aviso» y «2.º aviso» sirven para marcarlo o desmarcarlo a mano
-        (por ejemplo si avisaste por teléfono). Pasados {entreAvisos} días del 2.º aviso sin que la cuota se pague, aparece una alerta en Avisos. Las cuotas nuevas arrancan sin avisos.
+        Cada cuota tiene tres avisos: el 1er aviso, el 2.º (a los {entreAvisos} días del 1.º) y el 3.º, el último (a los {entreAvisos} días del 2.º), que le pide al cliente que regularice o que confirme si quiere dar de baja la póliza.
+        Si mandás un aviso antes de tiempo, el sistema te pide confirmar. Los botones de WhatsApp abren la conversación con un solo mensaje por cliente
+        (total adeudado, cada vehículo o póliza, cuota, fecha, días de atraso y datos para transferir, que se cargan en Configuración) y dejan marcado el aviso con la fecha. Las casillas sirven para marcarlo o desmarcarlo a mano
+        (por ejemplo si avisaste por teléfono). Pasados {entreAvisos} días del 2.º aviso sin pago aparece una alerta para mandar el 3.º, y pasados {entreAvisos} días del 3.º, otra para definir la baja. Las cuotas nuevas arrancan sin avisos.
       </p>
     </>
   );

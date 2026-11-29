@@ -8,7 +8,7 @@ const ITEMS: { href: string; label: string; icono: NombreIcono; exact?: boolean;
   { href: "/portal/pagar", label: "Pagar", icono: "pagar" },
   { href: "/portal/presentar", label: "Papeles", icono: "papeles" },
   { href: "/portal/siniestros", label: "Siniestro", icono: "siniestro" },
-  { href: "/portal/mas", label: "Más", icono: "mas", extra: ["/portal/polizas", "/portal/pagos", "/portal/tramite", "/portal/auxilio", "/portal/contactos", "/portal/perfil", "/portal/anular"] },
+  { href: "/portal/mas", label: "Más", icono: "mas", extra: ["/portal/polizas", "/portal/pagos", "/portal/tramite", "/portal/auxilio", "/portal/contactos", "/portal/perfil", "/portal/anular", "/portal/chat"] },
 ];
 
 function activo(path: string, i: (typeof ITEMS)[number]) {

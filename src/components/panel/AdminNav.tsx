@@ -5,7 +5,7 @@ import { Icono, type NombreIcono } from "./Iconos";
 
 type Item = { href: string; label: string; icono: NombreIcono; exact?: boolean; badge?: number };
 
-export type Contadores = { alertas: number; pagos: number };
+export type Contadores = { alertas: number; pagos: number; chat?: number };
 
 function grupos(c: Contadores): { titulo: string; items: Item[] }[] {
   return [
@@ -14,6 +14,7 @@ function grupos(c: Contadores): { titulo: string; items: Item[] }[] {
       items: [
         { href: "/admin", label: "Inicio", icono: "inicio", exact: true },
         { href: "/admin/vencimientos", label: "Vencimientos", icono: "vencimientos" },
+        { href: "/admin/chat", label: "Chat con clientes", icono: "chat", badge: c.chat },
         { href: "/admin/comprobantes", label: "Pagos informados", icono: "inforpago", badge: c.pagos },
         { href: "/admin/alertas", label: "Avisos", icono: "aviso", badge: c.alertas },
       ],
@@ -75,7 +76,7 @@ export function AdminBottomBar({ contadores }: { contadores: Contadores }) {
     { href: "/admin/vencimientos", label: "Vencen", icono: "vencimientos" },
     { href: "/admin/pagos/nuevo", label: "Cobrar", icono: "cobrar" },
     { href: "/admin/clientes", label: "Clientes", icono: "clientes" },
-    { href: "/admin/mas", label: "Más", icono: "mas", badge: contadores.alertas + contadores.pagos, extra: ["/admin/comprobantes", "/admin/alertas", "/admin/polizas", "/admin/siniestros", "/admin/pagos", "/admin/configuracion", "/admin/equipo", "/admin/backup", "/admin/sorteo"] },
+    { href: "/admin/mas", label: "Más", icono: "mas", badge: contadores.alertas + contadores.pagos + (contadores.chat ?? 0), extra: ["/admin/comprobantes", "/admin/alertas", "/admin/polizas", "/admin/siniestros", "/admin/pagos", "/admin/configuracion", "/admin/equipo", "/admin/backup", "/admin/sorteo", "/admin/chat"] },
   ];
   const activo = (i: (typeof items)[number]) => {
     if (i.href === "/admin/pagos/nuevo") return path.startsWith("/admin/pagos/nuevo");

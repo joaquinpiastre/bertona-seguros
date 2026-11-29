@@ -283,25 +283,25 @@ export async function anularCuota(fd: FormData) {
   ir(volver, "ok", "Cuota anulada.");
 }
 
-// ───────── Cobranza: 1er y 2.º aviso ─────────
+// ───────── Cobranza: 1er, 2.º y 3er aviso ─────────
 /**
- * Marca (o desmarca) el 1er o el 2.º aviso de las cuotas pendientes de un cliente. Marcar el 2.º también marca el 1.º; desmarcar el 1.º
- * desmarca el 2.º. Cada cuota nueva que se acerca o vence arranca sin avisos.
+ * Marca (o desmarca) un aviso de las cuotas pendientes de un cliente. Marcar un aviso marca también los anteriores; desmarcarlo
+ * desmarca también los siguientes. Cada cuota nueva que se acerca o vence arranca sin avisos.
  */
 export async function marcarAviso(fd: FormData) {
   await requireAdmin();
   const ids = fd.getAll("cuota_id").map((v) => Number(v)).filter((n) => n > 0);
   const volverPedido = txt(fd, "volver");
   const volver = volverPedido.startsWith("/admin/vencimientos") ? volverPedido : "/admin/vencimientos";
-  const aviso = txt(fd, "aviso") === "2" ? 2 : 1;
+  const aviso = txt(fd, "aviso") === "3" ? 3 : txt(fd, "aviso") === "2" ? 2 : 1;
   const marcar = txt(fd, "valor") === "1";
   if (!ids.length) ir(volver, "error", "No hay cuotas para marcar.");
   const lista = enLista(ids);
-  if (aviso === 1) {
-    await q(`UPDATE cuotas SET aviso1_en = ${marcar ? "COALESCE(aviso1_en, now())" : "NULL"}${marcar ? "" : ", aviso2_en = NULL"} WHERE id IN (${lista}) AND estado = 'pendiente'`);
-  } else {
-    await q(`UPDATE cuotas SET aviso2_en = ${marcar ? "COALESCE(aviso2_en, now())" : "NULL"}${marcar ? ", aviso1_en = COALESCE(aviso1_en, now())" : ""} WHERE id IN (${lista}) AND estado = 'pendiente'`);
-  }
+  const set = [1, 2, 3]
+    .map((n) => (marcar ? (n <= aviso ? `aviso${n}_en = COALESCE(aviso${n}_en, now())` : "") : n >= aviso ? `aviso${n}_en = NULL` : ""))
+    .filter(Boolean)
+    .join(", ");
+  await q(`UPDATE cuotas SET ${set} WHERE id IN (${lista}) AND estado = 'pendiente'`);
   throw new Redirigir(volver);
 }
 

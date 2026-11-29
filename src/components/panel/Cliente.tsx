@@ -161,9 +161,9 @@ export function CobroForm({
         </div>
         <label className={lab}>
           Forma de pago <span className="text-red-600">*</span>
-          <select name="metodo" required defaultValue="efectivo" className={campo}>
-            <option value="efectivo">Efectivo</option>
+          <select name="metodo" required defaultValue="transferencia" className={campo}>
             <option value="transferencia">Transferencia</option>
+            <option value="efectivo">Efectivo</option>
           </select>
         </label>
         <label className={`${lab} sm:col-span-3`}>
@@ -191,8 +191,10 @@ export function CobroForm({
 
 type AccionForm = (fd: FormData) => void | Promise<void>;
 
-/** Casilla de aviso de cobranza ("1er aviso" / "2.º aviso"): al tocarla se guarda sola y queda registrado a quién ya se le avisó. */
-export function AvisoCheck({ action, ids, aviso, marcado, texto, volver }: { action: AccionForm; ids: number[]; aviso: 1 | 2; marcado: boolean; texto?: string; volver: string }) {
+const NOMBRE_AVISO = { 1: "1er aviso", 2: "2.º aviso", 3: "3er aviso" } as const;
+
+/** Casilla de aviso de cobranza ("1er", "2.º" o "3er aviso"): al tocarla se guarda sola y queda registrado a quién ya se le avisó. */
+export function AvisoCheck({ action, ids, aviso, marcado, texto, volver }: { action: AccionForm; ids: number[]; aviso: 1 | 2 | 3; marcado: boolean; texto?: string; volver: string }) {
   return (
     <form action={action} className="inline-flex flex-wrap items-center gap-2">
       <input type="hidden" name="volver" value={volver} />
@@ -201,7 +203,7 @@ export function AvisoCheck({ action, ids, aviso, marcado, texto, volver }: { act
       {ids.map((id) => <input key={id} type="hidden" name="cuota_id" value={id} />)}
       <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-brand-900">
         <input type="checkbox" checked={marcado} onChange={(e) => e.currentTarget.form?.requestSubmit()} className="h-5 w-5 cursor-pointer" />
-        {aviso === 1 ? "1er aviso" : "2.º aviso"}
+        {NOMBRE_AVISO[aviso]}
       </label>
       {texto && <span className="text-xs text-ink-soft">{texto}</span>}
     </form>
@@ -209,10 +211,10 @@ export function AvisoCheck({ action, ids, aviso, marcado, texto, volver }: { act
 }
 
 /**
- * Botón de WhatsApp de cobranza: abre la conversación y deja marcado el aviso (1.º o 2.º) de esas cuotas en el mismo toque.
- * Con `confirmar` pide confirmación antes de mandarlo (por ejemplo si ya se envió o si todavía es pronto para el 2.º aviso).
+ * Botón de WhatsApp de cobranza: abre la conversación y deja marcado el aviso (1.º, 2.º o 3.º) de esas cuotas en el mismo toque.
+ * Con `confirmar` pide confirmación antes de mandarlo (por ejemplo si ya se envió o si todavía es pronto para el siguiente aviso).
  */
-export function EnviarAviso({ action, ids, url, aviso, etiqueta, confirmar, destacado, volver }: { action: AccionForm; ids: number[]; url: string; aviso: 1 | 2; etiqueta: string; confirmar?: string; destacado: boolean; volver: string }) {
+export function EnviarAviso({ action, ids, url, aviso, etiqueta, confirmar, destacado, volver }: { action: AccionForm; ids: number[]; url: string; aviso: 1 | 2 | 3; etiqueta: string; confirmar?: string; destacado: boolean; volver: string }) {
   const form = useRef<HTMLFormElement>(null);
   return (
     <form ref={form} action={action} className="inline-flex">

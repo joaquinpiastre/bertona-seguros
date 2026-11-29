@@ -35,11 +35,13 @@ export const DATOS2: Record<string, (sp: SP) => Promise<unknown>> = {
   async contadores() {
     await requireAdmin();
     await generarAlertasVencidas();
-    const [alertas, pagos] = await Promise.all([
+    const [alertas, pagos, chat] = await Promise.all([
       q1("SELECT COUNT(*)::int AS n FROM alertas WHERE estado = 'pendiente'"),
       q1("SELECT COUNT(*)::int AS n FROM avisos_pago WHERE estado = 'pendiente'"),
+      // Conversaciones con mensajes del cliente sin leer.
+      q1("SELECT COUNT(DISTINCT cliente_id)::int AS n FROM chat_mensajes WHERE autor = 'cliente' AND leido_en IS NULL"),
     ]);
-    return { alertas: alertas!.n, pagos: pagos!.n };
+    return { alertas: alertas!.n, pagos: pagos!.n, chat: chat!.n };
   },
 
   async vencimientos(sp) {
@@ -73,7 +75,8 @@ export const DATOS2: Record<string, (sp: SP) => Promise<unknown>> = {
     const aviso = sp.get("aviso");
     if (aviso === "sin") where += " AND c.aviso1_en IS NULL";
     else if (aviso === "1") where += " AND c.aviso1_en IS NOT NULL AND c.aviso2_en IS NULL";
-    else if (aviso === "2") where += " AND c.aviso2_en IS NOT NULL";
+    else if (aviso === "2") where += " AND c.aviso2_en IS NOT NULL AND c.aviso3_en IS NULL";
+    else if (aviso === "3") where += " AND c.aviso3_en IS NOT NULL";
     if (vista === "vencidas") where += " AND c.vencimiento < $1::date";
     else if (vista === "proximas") {
       params.push(sumarDias(h, 15));
@@ -87,6 +90,7 @@ export const DATOS2: Record<string, (sp: SP) => Promise<unknown>> = {
       `SELECT c.id, c.numero, c.vencimiento::text AS venc, c.importe::float8 AS importe, ($1::date - c.vencimiento)::int AS atraso,
               (c.aviso1_en AT TIME ZONE 'America/Argentina/Buenos_Aires')::date::text AS aviso1,
               (c.aviso2_en AT TIME ZONE 'America/Argentina/Buenos_Aires')::date::text AS aviso2,
+              (c.aviso3_en AT TIME ZONE 'America/Argentina/Buenos_Aires')::date::text AS aviso3,
               p.id AS poliza_id, p.numero AS poliza, p.cuotas_cant, p.compania, p.dominio, p.riesgo,
               cl.id AS cliente_id, cl.nombre AS cliente, cl.telefono, cl.es_agencia,
               (SELECT COALESCE(SUM(x.importe),0)::float8 FROM cuotas x JOIN polizas px ON px.id = x.poliza_id

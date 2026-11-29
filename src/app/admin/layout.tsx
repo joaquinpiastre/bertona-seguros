@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { AvisoChatEquipo } from "@/components/chat/ChatEquipo";
 import { AdminBottomBar, AdminSidebar } from "@/components/panel/AdminNav";
 import { SubmitButton } from "@/components/panel/Cliente";
 import { Icono } from "@/components/panel/Iconos";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const u = await requireAdmin();
-  const cont = await dato<{ alertas: number; pagos: number }>("contadores").catch(() => ({ alertas: 0, pagos: 0 }));
+  const cont = await dato<{ alertas: number; pagos: number; chat?: number }>("contadores").catch(() => ({ alertas: 0, pagos: 0, chat: 0 }));
   return (
     <div className="escala-panel min-h-screen bg-soft pb-24 lg:flex lg:pb-0">
       <aside className="hidden w-72 shrink-0 flex-col bg-brand-900 lg:flex">
@@ -47,6 +48,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <main className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
       <AdminBottomBar contadores={cont} />
+      <AvisoChatEquipo />
     </div>
   );
 }

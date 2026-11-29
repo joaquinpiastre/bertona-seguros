@@ -305,6 +305,22 @@ UPDATE alertas SET estado = 'resuelta', resuelta_en = now() WHERE tipo = 'certif
 
 -- Contraseña que la oficina le entrega al cliente, cifrada: permite volver a compartirla por WhatsApp. Se borra si el cliente la cambia.
 ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS clave_cifrada TEXT;
+
+-- Cobranza: 3er aviso (último: pregunta si sigue con el seguro o lo da de baja).
+ALTER TABLE cuotas ADD COLUMN IF NOT EXISTS aviso3_en TIMESTAMPTZ;
+
+-- ── Chat de soporte entre el cliente y el equipo ──
+CREATE TABLE IF NOT EXISTS chat_mensajes (
+  id SERIAL PRIMARY KEY,
+  cliente_id INT NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+  autor TEXT NOT NULL CHECK (autor IN ('cliente', 'equipo')),
+  autor_nombre TEXT,
+  texto TEXT NOT NULL,
+  creado TIMESTAMPTZ NOT NULL DEFAULT now(),
+  leido_en TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_chat_cliente ON chat_mensajes(cliente_id, id);
+CREATE INDEX IF NOT EXISTS idx_chat_sin_leer ON chat_mensajes(autor, cliente_id) WHERE leido_en IS NULL;
 `;
 
 async function inicializar(r: Runner) {

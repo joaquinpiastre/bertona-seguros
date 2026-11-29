@@ -71,7 +71,8 @@ export async function recalcularCuota(id: number | null) {
 }
 
 // ───────── Alertas para la empresa ─────────
-export type TipoAlerta = "baja" | "tramite" | "siniestro" | "pago_informado" | "pago_final" | "poliza_vencida" | "por_renovar" | "segundo_aviso" | "refacturacion";
+export type TipoAlerta =
+  | "baja" | "tramite" | "siniestro" | "pago_informado" | "pago_final" | "poliza_vencida" | "por_renovar" | "segundo_aviso" | "tercer_aviso" | "refacturacion";
 
 export async function crearAlerta(a: {
   tipo: TipoAlerta;
@@ -128,6 +129,7 @@ export async function generarAlertasVencidas() {
   await generarAlertasRenovacion();
   await generarAlertasPagoFinal();
   await generarAlertasSegundoAviso();
+  await generarAlertasTercerAviso();
   await generarAlertasRefacturacion();
 }
 
@@ -209,21 +211,21 @@ export async function generarAlertasPagoFinal() {
 
 /**
  * Cobranza: cuando una cuota ya recibió el 2.º aviso y pasaron X días (por defecto 15) sin que se pague, tira una alerta.
- * Si la cuota se paga o se anula, o se desmarca el 2.º aviso, la alerta pendiente se cierra sola.
+ * Si la cuota se paga o se anula, se desmarca el 2.º aviso o ya se mandó el 3.º, la alerta pendiente se cierra sola.
  */
 export async function generarAlertasSegundoAviso() {
   const limite = sumarDias(hoy(), -(await diasEntreAvisos()));
   await q(
     `UPDATE alertas a SET estado = 'resuelta', resuelta_en = now()
      WHERE a.tipo = 'segundo_aviso' AND a.estado = 'pendiente'
-       AND NOT EXISTS (SELECT 1 FROM cuotas c WHERE c.id::text = a.datos AND c.estado = 'pendiente' AND c.aviso2_en IS NOT NULL)`
+       AND NOT EXISTS (SELECT 1 FROM cuotas c WHERE c.id::text = a.datos AND c.estado = 'pendiente' AND c.aviso2_en IS NOT NULL AND c.aviso3_en IS NULL)`
   );
   const filas = await q(
     `SELECT c.id, c.numero, c.vencimiento::text AS venc, c.importe::float8 AS importe,
             (c.aviso2_en AT TIME ZONE 'America/Argentina/Buenos_Aires')::date::text AS aviso2,
             p.id AS poliza_id, p.numero AS poliza, p.compania, p.cuotas_cant, cl.id AS cliente_id, cl.nombre
      FROM cuotas c JOIN polizas p ON p.id = c.poliza_id JOIN clientes cl ON cl.id = p.cliente_id
-     WHERE c.estado = 'pendiente' AND c.aviso2_en IS NOT NULL AND p.estado <> 'anulada' AND cl.activo
+     WHERE c.estado = 'pendiente' AND c.aviso2_en IS NOT NULL AND c.aviso3_en IS NULL AND p.estado <> 'anulada' AND cl.activo
        AND (c.aviso2_en AT TIME ZONE 'America/Argentina/Buenos_Aires')::date <= $1::date
      ORDER BY c.aviso2_en LIMIT 200`,
     [limite]
@@ -234,7 +236,41 @@ export async function generarAlertasSegundoAviso() {
       cliente_id: c.cliente_id,
       poliza_id: c.poliza_id,
       titulo: "Pasó el 2.º aviso y la cuota sigue sin pagarse",
-      detalle: `${c.nombre} · ${c.compania} · póliza ${c.poliza}. Cuota ${c.numero} de ${c.cuotas_cant} (${money(c.importe)}), venció el ${fecha(c.venc)}. Se le mandó el 2.º aviso el ${fecha(c.aviso2)} y todavía no pagó.`,
+      detalle: `${c.nombre} · ${c.compania} · póliza ${c.poliza}. Cuota ${c.numero} de ${c.cuotas_cant} (${money(c.importe)}), venció el ${fecha(c.venc)}. Se le mandó el 2.º aviso el ${fecha(c.aviso2)} y todavía no pagó: corresponde el 3er aviso (Vencimientos).`,
+      datos: String(c.id),
+      unico: true,
+    });
+  }
+}
+
+/**
+ * Cobranza: pasaron X días del 3er aviso (el último, que pregunta si sigue o da de baja) y la cuota sigue sin pagarse.
+ * Hay que definir con el cliente la baja o un plan. Si la cuota se paga, se anula o se desmarca el 3er aviso, se cierra sola.
+ */
+export async function generarAlertasTercerAviso() {
+  const limite = sumarDias(hoy(), -(await diasEntreAvisos()));
+  await q(
+    `UPDATE alertas a SET estado = 'resuelta', resuelta_en = now()
+     WHERE a.tipo = 'tercer_aviso' AND a.estado = 'pendiente'
+       AND NOT EXISTS (SELECT 1 FROM cuotas c WHERE c.id::text = a.datos AND c.estado = 'pendiente' AND c.aviso3_en IS NOT NULL)`
+  );
+  const filas = await q(
+    `SELECT c.id, c.numero, c.vencimiento::text AS venc, c.importe::float8 AS importe,
+            (c.aviso3_en AT TIME ZONE 'America/Argentina/Buenos_Aires')::date::text AS aviso3,
+            p.id AS poliza_id, p.numero AS poliza, p.compania, p.cuotas_cant, cl.id AS cliente_id, cl.nombre
+     FROM cuotas c JOIN polizas p ON p.id = c.poliza_id JOIN clientes cl ON cl.id = p.cliente_id
+     WHERE c.estado = 'pendiente' AND c.aviso3_en IS NOT NULL AND p.estado <> 'anulada' AND cl.activo
+       AND (c.aviso3_en AT TIME ZONE 'America/Argentina/Buenos_Aires')::date <= $1::date
+     ORDER BY c.aviso3_en LIMIT 200`,
+    [limite]
+  );
+  for (const c of filas) {
+    await crearAlerta({
+      tipo: "tercer_aviso",
+      cliente_id: c.cliente_id,
+      poliza_id: c.poliza_id,
+      titulo: "Pasó el 3er aviso y la cuota sigue sin pagarse: definir la baja",
+      detalle: `${c.nombre} · ${c.compania} · póliza ${c.poliza}. Cuota ${c.numero} de ${c.cuotas_cant} (${money(c.importe)}), venció el ${fecha(c.venc)}. Se le mandó el 3er aviso el ${fecha(c.aviso3)} y todavía no pagó. Comunicarse para dar de baja la póliza o acordar el pago.`,
       datos: String(c.id),
       unico: true,
     });

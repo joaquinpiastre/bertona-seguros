@@ -6,8 +6,9 @@ import { requireAdmin } from "@/lib/auth";
 
 export default async function Mas() {
   await requireAdmin();
-  const c = await dato<{ alertas: number; pagos: number }>("contadores").catch(() => ({ alertas: 0, pagos: 0 }));
+  const c = await dato<{ alertas: number; pagos: number; chat?: number }>("contadores").catch(() => ({ alertas: 0, pagos: 0, chat: 0 }));
   const tiles: { href: string; titulo: string; texto: string; icono: NombreIcono; badge?: number }[] = [
+    { href: "/admin/chat", titulo: "Chat con clientes", texto: "Responder los mensajes que escriben desde su cuenta", icono: "chat", badge: c.chat },
     { href: "/admin/comprobantes", titulo: "Pagos informados", texto: "Pagos que avisaron los clientes: aprobar o rechazar", icono: "inforpago", badge: c.pagos },
     { href: "/admin/alertas", titulo: "Avisos", texto: "Pedidos de clientes, pólizas vencidas, bajas", icono: "aviso", badge: c.alertas },
     { href: "/admin/polizas", titulo: "Pólizas", texto: "Todas las pólizas cargadas", icono: "polizas" },

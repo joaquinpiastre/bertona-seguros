@@ -15,6 +15,7 @@ import { q, q1 } from "./db";
 import { constancia, documento, exportarPagos, recibo, reciboPublico } from "./files";
 import { NoEncontrado, Redirigir } from "./flash";
 import { rutasSorteo } from "./sorteo/rutas";
+import { rutasChat } from "./chat";
 
 const ACCIONES: Record<string, (fd: FormData) => Promise<void>> = { ...admin, ...gestion, ...portal };
 const app = new Hono();
@@ -94,7 +95,8 @@ app.get("/me", async (c) => {
 });
 
 app.post("/actions/:name", bodyLimit({ maxSize: 12 * 1024 * 1024 }), async (c) => {
-  const fn = ACCIONES[c.req.param("name")];
+  // Solo nombres propios del mapa (no "constructor", "__proto__", etc.).
+  const fn = Object.hasOwn(ACCIONES, c.req.param("name")) ? ACCIONES[c.req.param("name")] : undefined;
   if (!fn) return c.json({ error: "Acción inexistente" }, 404);
   try {
     await fn(await c.req.formData());
@@ -107,7 +109,8 @@ app.post("/actions/:name", bodyLimit({ maxSize: 12 * 1024 * 1024 }), async (c) =
 });
 
 app.get("/data/:name", async (c) => {
-  const fn = DATOS2[c.req.param("name")] ?? DATOS[c.req.param("name")];
+  const nombre = c.req.param("name");
+  const fn = Object.hasOwn(DATOS2, nombre) ? DATOS2[nombre] : Object.hasOwn(DATOS, nombre) ? DATOS[nombre] : undefined;
   if (!fn) return c.json({ error: "Consulta inexistente" }, 404);
   try {
     return c.json(await fn(new URL(c.req.url).searchParams));
@@ -136,6 +139,9 @@ app.get("/files/backup", () => guard(() => backup()));
 
 // Sorteo Speedway (módulo aparte, con sus propias tablas): backend/src/sorteo.
 app.route("/sorteo", rutasSorteo);
+
+// Chat de soporte entre clientes y el equipo: backend/src/chat.ts.
+app.route("/chat", rutasChat);
 
 const port = Number(process.env.PORT) || 4000;
 serve({ fetch: app.fetch, port }, () => console.log(`API Bertona escuchando en :${port}`));

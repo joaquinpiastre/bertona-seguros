@@ -39,10 +39,10 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
           </div>
         </Card>
 
-        <Card title="Cobranza: 1er aviso y 2.º aviso">
+        <Card title="Cobranza: 1er, 2.º y 3er aviso">
           <div className="max-w-sm">
             <Field label="Días entre un aviso y el siguiente" name="dias_entre_avisos" type="number" min="0" max="120" defaultValue={cfg.dias_entre_avisos || "15"} required
-              hint="En Vencimientos cada cuota tiene su 1er aviso y su 2.º aviso (el 2.º se recomienda a estos días del 1.º). Si pasan estos días desde el 2.º aviso y la cuota sigue sin pagarse, aparece una alerta en Avisos." />
+              hint="En Vencimientos cada cuota tiene tres avisos; cada uno se recomienda a estos días del anterior. El 3.º es el último: pide regularizar o confirmar la baja. Si pasan estos días desde el 2.º (o desde el 3.º) y la cuota sigue sin pagarse, aparece una alerta en Avisos." />
           </div>
         </Card>
 

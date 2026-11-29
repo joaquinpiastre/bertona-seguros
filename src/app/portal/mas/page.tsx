@@ -4,6 +4,7 @@ import { EMPRESA, waLink } from "@/config/empresa";
 import { portalUsuario } from "@/lib/auth";
 
 const TILES: { href: string; titulo: string; texto: string; icono: NombreIcono }[] = [
+  { href: "/portal/chat", titulo: "Hablar con el equipo", texto: "Chat con la oficina: te respondemos por acá", icono: "chat" },
   { href: "/portal/polizas", titulo: "Mis pólizas", texto: "Ver mis seguros y anular uno", icono: "poliza" },
   { href: "/portal/pagos", titulo: "Mis recibos y pagos", texto: "Descargar recibos y ver lo que pagué", icono: "recibo" },
   { href: "/portal/tramite", titulo: "Hacer un trámite", texto: "Cambiar el auto, la patente o la cobertura", icono: "tramite" },

@@ -13,6 +13,7 @@ const ACCESOS: { href: string; titulo: string; texto: string; icono: NombreIcono
   { href: "/portal/siniestros", titulo: "Tuve un siniestro", texto: "Choque, robo u otro problema: avisanos acá", icono: "siniestro" },
   { href: "/portal/auxilio", titulo: "Auxilio mecánico", texto: "A quién llamar si te quedás en la ruta", icono: "auxilio" },
   { href: "/portal/tramite", titulo: "Hacer un trámite", texto: "Cambiar el auto, la patente o la cobertura", icono: "tramite" },
+  { href: "/portal/chat", titulo: "Hablar con el equipo", texto: "Escribinos y te respondemos por acá", icono: "chat" },
 ];
 
 export default async function PortalInicio({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
