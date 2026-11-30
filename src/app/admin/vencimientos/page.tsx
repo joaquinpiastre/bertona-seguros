@@ -5,6 +5,7 @@ import { marcarAviso } from "@/lib/actions/admin";
 import { COBRANZA, DIRECCION_COMPLETA, PORTAL_URL } from "@/config/empresa";
 import { dato, type Row } from "@/lib/api";
 import { fecha, hoy, money, sumarDias, waCliente } from "@/lib/format";
+import { mensajeTercerAviso } from "@/lib/mensajes-cobranza";
 
 type SP = Promise<{ ok?: string; error?: string; vista?: string; q?: string; aviso?: string }>;
 
@@ -13,35 +14,6 @@ const detalleBien = (f: Row) => [f.riesgo, f.dominio].filter(Boolean).join(" · 
 const pagar = (transferir?: string) =>
   `Podés abonar en efectivo en nuestra oficina (${DIRECCION_COMPLETA}) o por transferencia, e informar el pago desde "Pagar" en tu cuenta (${PORTAL_URL}, con tu DNI y contraseña). Podés pagar varias cuotas juntas con un solo recibo.` +
   (transferir?.trim() ? `\n\nDatos para transferir:\n${transferir.trim()}` : "");
-
-/**
- * 3er aviso (el último): más firme pero cordial. Recuerda lo que debe, explica el riesgo de quedar sin cobertura y le pide que
- * elija: seguir con el seguro (regularizando el pago) o darlo de baja.
- */
-function mensajeTercerAviso(filas: Row[], transferir: string | undefined) {
-  const nombre = primerNombre(filas[0].cliente);
-  const vencidas = filas.filter((f) => f.atraso > 0);
-  const proximas = filas.filter((f) => f.atraso <= 0);
-  const linea = (f: Row) =>
-    `• ${detalleBien(f) || "Póliza"} — Póliza N° ${f.poliza} (${f.compania}) — Cuota ${f.numero} de ${f.cuotas_cant}, ${f.atraso > 0 ? `venció el ${fecha(f.venc)} (hace ${f.atraso} día${f.atraso === 1 ? "" : "s"})` : `vence el ${fecha(f.venc)}`}: ${money(f.importe)}`;
-  const partes = [
-    `Hola ${nombre}, te escribimos de Bertona Seguros. Este es nuestro tercer y último aviso.`,
-    "Ya te escribimos dos veces y todavía no registramos el pago de:",
-    ...vencidas.map(linea),
-    ...proximas.map(linea),
-  ];
-  if (vencidas.length) partes.push(`TOTAL ADEUDADO: ${money(filas[0].deuda_total)}`);
-  partes.push(
-    "Mientras la deuda siga pendiente, tu póliza puede quedar sin cobertura ante un siniestro, y no queremos que eso te pase.",
-    "Necesitamos que nos confirmes qué querés hacer:",
-    "1) Seguir con tu seguro: regularizá el pago a la brevedad.",
-    "2) Darlo de baja: respondé este mensaje y lo gestionamos por vos, sin vueltas.",
-    pagar(transferir),
-    "Si ya abonaste, mandanos el comprobante y lo actualizamos. Quedamos atentos a tu respuesta.",
-    `Consultas de cobranza: ${COBRANZA.visible}.`
-  );
-  return partes.join("\n");
-}
 
 /** Un solo mensaje por cliente con todo lo que debe: total, vehículos, pólizas, cuotas y vencimientos. El 2.º aviso es más firme. */
 function mensajeCliente(filas: Row[], transferir: string | undefined, aviso: 1 | 2) {
@@ -192,8 +164,8 @@ export default async function Vencimientos({ searchParams }: { searchParams: SP 
               const temprano3 = !!fecha3 && fecha3 > h;
               const wa1 = sin1.length ? waCliente(f0.telefono, mensajeCliente(sin1, d.transferir, 1)) : "";
               const wa2 = con1.length ? waCliente(f0.telefono, mensajeCliente(con1, d.transferir, 2)) : "";
-              const wa3 = con2.length ? waCliente(f0.telefono, mensajeTercerAviso(con2, d.transferir)) : "";
-              const waRepetir = todas3 ? waCliente(f0.telefono, mensajeTercerAviso(g.filas, d.transferir)) : "";
+              const wa3 = con2.length ? waCliente(f0.telefono, mensajeTercerAviso(con2)) : "";
+              const waRepetir = todas3 ? waCliente(f0.telefono, mensajeTercerAviso(g.filas)) : "";
               const vencidas = g.filas.filter((f) => f.atraso > 0);
               const sumaVista = g.filas.reduce((s, f) => s + f.importe, 0);
               return (
