@@ -113,7 +113,7 @@ export function Header() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <Link href="/ingresar" className="hidden rounded-xl border-2 border-sky-500 px-4 py-2.5 text-sm font-bold text-sky-600 transition hover:bg-sky-50 sm:inline-flex">Ingresar</Link>
+            <Link href="/ingresar" className="inline-flex rounded-xl border-2 border-sky-500 px-3 py-2 text-sm font-bold text-sky-600 transition hover:bg-sky-50 sm:px-4 sm:py-2.5">Ingresar</Link>
             <a href={waLink("Hola! Quiero cotizar un seguro.")} target="_blank" rel="noopener noreferrer"
               className="hidden items-center gap-2 rounded-xl bg-sky-500 px-5 py-3 text-sm font-bold text-white shadow-card transition hover:bg-sky-600 md:inline-flex">
               <WhatsAppIcon className="h-4 w-4" /> Cotizá ahora

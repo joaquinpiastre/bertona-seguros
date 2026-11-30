@@ -6,7 +6,7 @@ import { MERIDIONAL } from "@/config/meridional";
 import { ComoPagar } from "../ComoPagar";
 import { Icono, type NombreIcono } from "../panel/Iconos";
 import { ArrowIcon, RAMO_ICONS, StarIcon, WhatsAppIcon } from "../Icons";
-import { btnBorde, btnPrimario, btnSol } from "../PageShell";
+import { btnBlanco, btnBorde, btnPrimario, btnSol } from "../PageShell";
 import { Reveal } from "../Reveal";
 import { SectionTitle } from "../Section";
 import { MeridionalLogo } from "../MeridionalLogo";
@@ -31,7 +31,10 @@ export function Portada() {
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-sky-100 sm:text-xl">
             Autos, motos, hogar, comercio y más. Te asesoramos de cerca, en San Rafael, con el respaldo de Meridional Seguros.
           </p>
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Link href="/ingresar" className={btnBlanco}>
+              <Icono n="datos" className="h-5 w-5" /> Ingresar a mi cuenta
+            </Link>
             <a href={waLink("Hola! Quiero cotizar un seguro.")} target="_blank" rel="noopener noreferrer" className={btnSol}>
               <WhatsAppIcon className="h-5 w-5" /> Cotizar por WhatsApp
             </a>
