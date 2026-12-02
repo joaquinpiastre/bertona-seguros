@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { TAG_PUBLICO, accionSorteo, registrarEnBackend } from "./api";
 import type { EstadoInscripcion, ResultadoSorteo } from "./comun";
 
-const CAMPOS = ["nombre", "whatsapp", "localidad", "vehiculo", "vencimiento", "acepta", "alertas"];
+const CAMPOS = ["nombre", "dni", "whatsapp", "acepta"];
 const UTM = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
 
 /** Formulario público de /sorteo. Si sale bien lleva a "Último paso"; si no, devuelve el error y lo que se había escrito. */
@@ -21,7 +21,6 @@ export async function inscribirse(prev: EstadoInscripcion, fd: FormData): Promis
     r = await registrarEnBackend({
       ...valores,
       acepta: fd.get("acepta") === "on",
-      alertas: fd.get("alertas") === "on",
       origen: v("src"),
       ...Object.fromEntries(UTM.map((k) => [k, v(k)])),
       trampa: v("bz_extra"),
@@ -29,7 +28,7 @@ export async function inscribirse(prev: EstadoInscripcion, fd: FormData): Promis
     });
   } catch (e) {
     console.error("[sorteo] inscripción", e);
-    return { error: "No pudimos conectarnos. Revisá la señal y tocá «Participar» de nuevo.", valores, intento };
+    return { error: "No pudimos conectarnos. Revisá la señal y tocá «Quiero participar» de nuevo.", valores, intento };
   }
   if (!r.ok) return { error: r.error ?? "No pudimos registrar tu participación. Probá de nuevo.", campo: r.campo, valores, intento };
   const qs = new URLSearchParams({ codigo: String(r.codigo) });

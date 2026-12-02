@@ -23,7 +23,7 @@ export function FormSorteo({ s, nuevo }: { s: Row; nuevo?: boolean }) {
         </div>
       </Card>
 
-      <Card title="Confirmación por WhatsApp">
+      <Card title="WhatsApp para la doble chance">
         <div className="grid gap-4">
           <Field label="WhatsApp que recibe las confirmaciones" name="whatsapp" type="tel" inputMode="tel" required className="max-w-md"
             defaultValue={s.whatsapp ? `+${s.whatsapp}` : ""} hint="Con código de área, por ejemplo 260 456-8276. Es el número al que la gente manda su código." />

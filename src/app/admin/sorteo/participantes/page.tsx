@@ -29,7 +29,7 @@ export default async function Participantes({ searchParams }: { searchParams: SP
     <>
       <PageHead
         title="Participantes"
-        sub="Cuando llega un WhatsApp con el código, buscalo acá y tocá «Confirmar»."
+        sub="Todos los anotados participan. Cuando llega un WhatsApp con el código, buscalo acá y tocá «Confirmar»: esa persona pasa a tener doble chance."
         actions={
           d.sorteo !== null && d.total > 0 ? (
             <>
@@ -43,7 +43,7 @@ export default async function Participantes({ searchParams }: { searchParams: SP
 
       <form method="get" className="mb-4 grid gap-3 border border-line bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="text-xs font-semibold text-ink-soft sm:col-span-2">
-          Buscar por código, nombre, WhatsApp o localidad
+          Buscar por código, nombre, DNI o teléfono
           <input name="q" defaultValue={sp.q} autoFocus placeholder="Ej: BS-4821" className={sel} />
         </label>
         <label className="text-xs font-semibold text-ink-soft">
@@ -56,7 +56,7 @@ export default async function Participantes({ searchParams }: { searchParams: SP
         <label className="text-xs font-semibold text-ink-soft">
           Estado
           <select name="estado" defaultValue={sp.estado ?? ""} className={sel}>
-            <option value="">Todos</option><option value="pendiente">Pendientes</option><option value="confirmado">Confirmados</option>
+            <option value="">Todos</option><option value="pendiente">Sin WhatsApp (1 chance)</option><option value="confirmado">Confirmados (doble chance)</option>
           </select>
         </label>
         <label className="text-xs font-semibold text-ink-soft">
@@ -98,7 +98,7 @@ export default async function Participantes({ searchParams }: { searchParams: SP
         <div className="mb-4 flex flex-wrap items-center justify-between gap-4 border-l-4 border-brand-700 bg-brand-50 p-4">
           <div>
             <p className="text-sm text-ink-soft">Código <strong className="text-brand-900">{unico.codigo}</strong> · {unico.sorteo_titulo}</p>
-            <p className="text-lg font-semibold text-brand-900">{unico.nombre} <span className="font-normal text-ink-soft">· {unico.localidad}</span></p>
+            <p className="text-lg font-semibold text-brand-900">{unico.nombre}{unico.dni ? <span className="font-normal text-ink-soft"> · DNI {unico.dni}</span> : null}</p>
             <p className="text-sm text-ink-soft">WhatsApp registrado: <strong className="text-brand-900">{unico.wa_visible}</strong>. Revisá que el mensaje venga de ese número.</p>
           </div>
           {unico.estado === "confirmado" ? <Badge tono="verde">Ya está confirmado</Badge> : (
@@ -122,18 +122,19 @@ export default async function Participantes({ searchParams }: { searchParams: SP
                   <span className="whitespace-nowrap font-semibold tracking-wide text-brand-900">{p.codigo}</span>
                   {d.sorteo === 0 && <span className="block text-xs text-ink-soft">{p.sorteo_titulo}</span>}
                   <span className="mt-1 flex flex-wrap gap-1">
-                    {p.estado === "confirmado" ? <Badge tono="verde">Confirmado</Badge> : <Badge tono="ambar">Pendiente</Badge>}
+                    {p.estado === "confirmado" ? <Badge tono="verde">Doble chance</Badge> : <Badge tono="ambar">1 chance</Badge>}
                     {p.sorteado && <Badge tono="azul">Salió sorteado</Badge>}
                   </span>
                   {p.estado === "confirmado" && p.confirmado_en && <span className="mt-1 block text-[11px] text-ink-soft">{p.confirmado_en}{p.confirmado_por ? ` · ${p.confirmado_por}` : ""}</span>}
                 </Td>
                 <Td>
                   <span className="font-semibold text-brand-900">{p.nombre}</span>
+                  {p.dni && <span className="block whitespace-nowrap text-sm text-ink">DNI {p.dni}</span>}
                   <span className="block whitespace-nowrap text-sm text-ink">{p.wa_visible}</span>
-                  <span className="block text-xs text-ink-soft">{p.localidad}{p.alertas_tormenta ? " · quiere alertas de tormenta" : ""}</span>
+                  {(p.localidad || p.alertas_tormenta) && <span className="block text-xs text-ink-soft">{p.localidad}{p.alertas_tormenta ? " · quiere alertas de tormenta" : ""}</span>}
                 </Td>
                 <Td>
-                  {VEHICULO[p.vehiculo] ?? p.vehiculo}
+                  {VEHICULO[p.vehiculo] ?? (p.vehiculo || "—")}
                   <span className="block text-xs text-ink-soft">
                     {p.vencimiento_seguro === "sin_seguro" ? "Sin seguro" : p.vencimiento_seguro ? `Vence en ${(VENCIMIENTO[p.vencimiento_seguro] ?? p.vencimiento_seguro).toLowerCase()}` : "Vencimiento: no indicó"}
                   </span>
@@ -149,7 +150,7 @@ export default async function Participantes({ searchParams }: { searchParams: SP
                       <input type="hidden" name="valor" value={p.estado === "confirmado" ? "0" : "1"} />
                       <input type="hidden" name="volver" value={volver} />
                       {p.estado === "confirmado" ? (
-                        <SubmitButton small variant="ghost" pendiente="…" confirmar={`¿Desmarcar ${p.codigo}? Vuelve a quedar pendiente y no entra en el sorteo.`}>Desmarcar</SubmitButton>
+                        <SubmitButton small variant="ghost" pendiente="…" confirmar={`¿Desmarcar ${p.codigo}? Pierde la doble chance (sigue participando con 1).`}>Desmarcar</SubmitButton>
                       ) : (
                         <SubmitButton small variant="gold" pendiente="…">Confirmar</SubmitButton>
                       )}

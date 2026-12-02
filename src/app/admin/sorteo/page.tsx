@@ -93,9 +93,9 @@ export default async function ResumenSorteo({ searchParams }: { searchParams: SP
 
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Registrados" value={m.total.toLocaleString("es-AR")} />
-        <Stat label="Confirmados" value={m.confirmados.toLocaleString("es-AR")} sub={`${pendientes.toLocaleString("es-AR")} pendientes de confirmar`} tono="verde" />
-        <Stat label="% de confirmación" value={porcentaje} sub="Confirmados sobre registrados" />
-        <Stat label="Alertas de tormenta" value={m.alertas.toLocaleString("es-AR")} sub="Pidieron alertas por WhatsApp" />
+        <Stat label="Con doble chance" value={m.confirmados.toLocaleString("es-AR")} sub={`Enviaron el código por WhatsApp · ${pendientes.toLocaleString("es-AR")} todavía no`} tono="verde" />
+        <Stat label="% que envió WhatsApp" value={porcentaje} sub="Confirmados sobre registrados" />
+        <Stat label="Chances en juego" value={(m.total + m.confirmados).toLocaleString("es-AR")} sub="1 por anotado + 1 extra por WhatsApp" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -108,7 +108,7 @@ export default async function ResumenSorteo({ searchParams }: { searchParams: SP
           <PorDia dias={m.dias} />
         </Card>
         <Card title="Vehículo">
-          <Barras filas={m.vehiculos.map((v) => ({ etiqueta: VEHICULO[v.clave] ?? v.clave, total: v.total }))} vacio="Todavía no hay registros." />
+          <Barras filas={m.vehiculos.map((v) => ({ etiqueta: VEHICULO[v.clave] ?? (v.clave || "No se preguntó"), total: v.total }))} vacio="Todavía no hay registros." />
         </Card>
         <Card title="Mes de vencimiento del seguro">
           <Barras filas={m.vencimientos.map((v) => ({ etiqueta: v.clave ? VENCIMIENTO[v.clave] ?? v.clave : "No lo indicó", total: v.total }))} vacio="Todavía no hay registros." />

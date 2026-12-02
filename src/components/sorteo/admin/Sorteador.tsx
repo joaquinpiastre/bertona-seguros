@@ -12,7 +12,7 @@ const cuadros = { backgroundImage: "repeating-conic-gradient(#0d1e3a 0 25%, #fff
  * Sorteo en vivo: el servidor elige al azar (y lo guarda) apenas se toca el botón; la pantalla hace la animación
  * y recién después muestra el resultado. Con "Probar" se ve todo igual pero no se guarda nada.
  */
-export function Sorteador({ sorteo, elegibles, muestra }: { sorteo: { id: number; titulo: string; premio: string }; elegibles: number; muestra: string[] }) {
+export function Sorteador({ sorteo, elegibles, dobles, muestra }: { sorteo: { id: number; titulo: string; premio: string }; elegibles: number; dobles: number; muestra: string[] }) {
   const router = useRouter();
   const escenario = useRef<HTMLDivElement>(null);
   const [fase, setFase] = useState<Fase>("listo");
@@ -37,7 +37,7 @@ export function Sorteador({ sorteo, elegibles, muestra }: { sorteo: { id: number
   async function girar(tipo: "ganador" | "suplente", prueba: boolean) {
     if (girando) return;
     const que = tipo === "ganador" ? "el GANADOR" : "un SUPLENTE";
-    if (!prueba && !window.confirm(`Se va a sortear ${que} de «${sorteo.titulo}» entre ${elegibles} confirmados.\n\nQueda registrado y no se puede deshacer. ¿Seguimos?`)) return;
+    if (!prueba && !window.confirm(`Se va a sortear ${que} de «${sorteo.titulo}» entre ${elegibles} participantes (${dobles} con doble chance).\n\nQueda registrado y no se puede deshacer. ¿Seguimos?`)) return;
     setFase("girando");
     setResultado(null);
     setError("");
@@ -98,7 +98,12 @@ export function Sorteador({ sorteo, elegibles, muestra }: { sorteo: { id: number
             const pasado = fase === "resultado" && !!resultado?.elegibles;
             const n = pasado ? resultado!.elegibles! : elegibles;
             const verbo = n === 1 ? (pasado ? "Participó" : "Participa") : pasado ? "Participaron" : "Participan";
-            return <>{verbo} <strong className="text-white">{n.toLocaleString("es-AR")}</strong> {n === 1 ? "confirmado" : "confirmados"}</>;
+            return (
+              <>
+                {verbo} <strong className="text-white">{n.toLocaleString("es-AR")}</strong> {n === 1 ? "persona" : "personas"}
+                {!pasado && dobles > 0 && <> · <strong className="text-white">{dobles.toLocaleString("es-AR")}</strong> con doble chance</>}
+              </>
+            );
           })()}
         </p>
 
@@ -136,7 +141,7 @@ export function Sorteador({ sorteo, elegibles, muestra }: { sorteo: { id: number
             {completa ? "Salir de pantalla completa" : "Pantalla completa"}
           </button>
         </div>
-        {elegibles === 0 && fase !== "girando" && <p className="mt-4 text-sm text-sky-200">No quedan participantes confirmados sin sortear{fase === "resultado" ? "." : ": confirmá participantes en «Participantes»."}</p>}
+        {elegibles === 0 && fase !== "girando" && <p className="mt-4 text-sm text-sky-200">No quedan participantes sin sortear{fase === "resultado" ? "." : ": todavía no se anotó nadie."}</p>}
       </div>
       <div aria-hidden className="h-4" style={cuadros} />
 

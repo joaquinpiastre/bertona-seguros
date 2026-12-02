@@ -30,6 +30,7 @@ const SENTENCIAS: string[] = [
   sorteo_id INT NOT NULL REFERENCES sorteos(id),
   codigo TEXT NOT NULL,
   nombre TEXT NOT NULL,
+  dni TEXT,
   whatsapp TEXT NOT NULL,
   localidad TEXT NOT NULL,
   vehiculo TEXT NOT NULL,
@@ -52,6 +53,9 @@ const SENTENCIAS: string[] = [
   // El código es único en todo el sistema: buscarlo (o confirmarlo desde el bot) es instantáneo.
   `CREATE UNIQUE INDEX IF NOT EXISTS ux_sorteo_participantes_codigo ON sorteo_participantes (codigo)`,
   `CREATE INDEX IF NOT EXISTS idx_sorteo_participantes_sorteo ON sorteo_participantes (sorteo_id, creado)`,
+  // DNI (agregado después): una sola participación por DNI en cada sorteo. Los registros viejos quedan sin DNI.
+  `ALTER TABLE sorteo_participantes ADD COLUMN IF NOT EXISTS dni TEXT`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS ux_sorteo_participantes_dni ON sorteo_participantes (sorteo_id, dni) WHERE dni IS NOT NULL`,
 
   `CREATE TABLE IF NOT EXISTS sorteo_ganadores (
   id SERIAL PRIMARY KEY,

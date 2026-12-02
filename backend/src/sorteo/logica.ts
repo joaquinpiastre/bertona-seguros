@@ -139,32 +139,50 @@ export async function registrar(b: Row): Promise<Respuesta> {
   const nombre = mayusculas(limpiar(b.nombre, 80));
   if (nombre.length < 3 || !/\p{L}/u.test(nombre) || pareceBasura(nombre)) return { ok: false, campo: "nombre", error: "Escribí tu nombre y apellido." };
   if (!nombre.includes(" ")) return { ok: false, campo: "nombre", error: "Escribí tu nombre y también tu apellido." };
+  const dni = normalizarDni(b.dni);
+  if (!dni) return { ok: false, campo: "dni", error: "Escribí tu DNI, solo los números (por ejemplo 30123456)." };
   const wa = normalizarWhatsapp(b.whatsapp);
-  if (!wa.ok) return { ok: false, campo: "whatsapp", error: wa.error };
+  if (!wa.ok) return { ok: false, campo: "whatsapp", error: wa.error.replace("de WhatsApp", "de teléfono") };
+  // Localidad, vehículo y vencimiento ya no se piden en el formulario: si vienen se guardan, si no quedan vacíos.
   const localidad = mayusculas(limpiar(b.localidad, 60));
-  if (localidad.length < 2 || !/\p{L}/u.test(localidad) || pareceBasura(localidad)) return { ok: false, campo: "localidad", error: "Escribí tu localidad." };
+  if (localidad && (!/\p{L}/u.test(localidad) || pareceBasura(localidad))) return { ok: false, campo: "localidad", error: "Escribí tu localidad." };
   const vehiculo = limpiar(b.vehiculo, 20);
-  if (!Object.hasOwn(VEHICULOS, vehiculo)) return { ok: false, campo: "vehiculo", error: "Elegí qué vehículo tenés (o «Ninguno»)." };
+  if (vehiculo && !Object.hasOwn(VEHICULOS, vehiculo)) return { ok: false, campo: "vehiculo", error: "Elegí qué vehículo tenés (o «Ninguno»)." };
   const venc = limpiar(b.vencimiento, 20);
   if (venc && !Object.hasOwn(VENCIMIENTOS, venc)) return { ok: false, campo: "vencimiento", error: "Elegí el mes de vencimiento de tu seguro." };
-  if (!verdadero(b.acepta)) return { ok: false, campo: "acepta", error: "Para participar tenés que ser mayor de 18 y aceptar las bases y condiciones." };
+  if (!verdadero(b.acepta)) return { ok: false, campo: "acepta", error: "Para participar tenés que ser mayor de 18 y aceptar las bases y condiciones y los mensajes por WhatsApp." };
 
-  const ya = () => q1("SELECT codigo, estado FROM sorteo_participantes WHERE sorteo_id = $1 AND whatsapp = $2", [s.id, wa.numero]);
-  const previo = await ya();
-  if (previo) return { ok: true, duplicado: true, codigo: previo.codigo, confirmado: previo.estado === "confirmado" };
+  /** ¿Ya está anotado ese DNI (o ese teléfono)? Devuelve la respuesta a dar, o null si es nuevo. */
+  const yaAnotado = async (): Promise<Respuesta | null> => {
+    const filas = await q("SELECT id, codigo, estado, dni, whatsapp FROM sorteo_participantes WHERE sorteo_id = $1 AND (dni = $2 OR whatsapp = $3)", [s.id, dni, wa.numero]);
+    const porDni = filas.find((f) => f.dni === dni);
+    // Mismo DNI y mismo teléfono: es la misma persona que vuelve; se le muestra su código (para que pueda mandarlo por WhatsApp).
+    if (porDni && porDni.whatsapp === wa.numero) return { ok: true, duplicado: true, codigo: porDni.codigo, confirmado: porDni.estado === "confirmado" };
+    if (porDni) return { ok: false, campo: "dni", error: "Ese DNI ya participa del sorteo." };
+    const porTel = filas.find((f) => f.whatsapp === wa.numero);
+    if (porTel && !porTel.dni) {
+      // Registro de antes de que se pidiera el DNI: se le completa y es la misma participación.
+      await q("UPDATE sorteo_participantes SET dni = $2 WHERE id = $1 AND dni IS NULL", [porTel.id, dni]).catch(() => null);
+      return { ok: true, duplicado: true, codigo: porTel.codigo, confirmado: porTel.estado === "confirmado" };
+    }
+    if (porTel) return { ok: false, campo: "whatsapp", error: "Ese número de teléfono ya está anotado en el sorteo con otro DNI. Cada persona se anota con su propio número." };
+    return null;
+  };
+  const previo = await yaAnotado();
+  if (previo) return previo;
   if (ventana && ventana.altas >= MAX_ALTAS) return { ok: false, error: DEMASIADOS };
 
   const utm = (k: string) => limpiar(b[k], 100) || null;
   const datos = [
-    s.id, nombre, wa.numero, localidad, vehiculo, venc || null, verdadero(b.alertas), slug(b.origen) || null,
+    s.id, nombre, dni, wa.numero, localidad, vehiculo, venc || null, verdadero(b.alertas), slug(b.origen) || null,
     utm("utm_source"), utm("utm_medium"), utm("utm_campaign"), utm("utm_term"), utm("utm_content"),
   ];
   // Código corto (BS-4821). Si ya existe se prueba otro; si los de 4 cifras se van llenando, pasa a 5 y 6.
   for (let i = 0; i < 30; i++) {
     const r = await q1(
-      `INSERT INTO sorteo_participantes (codigo, sorteo_id, nombre, whatsapp, localidad, vehiculo, vencimiento_seguro, acepta_bases, alertas_tormenta,
+      `INSERT INTO sorteo_participantes (codigo, sorteo_id, nombre, dni, whatsapp, localidad, vehiculo, vencimiento_seguro, acepta_bases, alertas_tormenta,
          origen, utm_source, utm_medium, utm_campaign, utm_term, utm_content)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE, $8, $9, $10, $11, $12, $13, $14)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, TRUE, $9, $10, $11, $12, $13, $14, $15)
        ON CONFLICT DO NOTHING RETURNING codigo`,
       [nuevoCodigo(i < 15 ? 4 : i < 25 ? 5 : 6), ...datos]
     );
@@ -172,10 +190,18 @@ export async function registrar(b: Row): Promise<Respuesta> {
       if (ventana) ventana.altas++;
       return { ok: true, duplicado: false, codigo: r.codigo, confirmado: false };
     }
-    const otro = await ya(); // se registró al mismo tiempo (doble toque): se devuelve ese
-    if (otro) return { ok: true, duplicado: true, codigo: otro.codigo, confirmado: otro.estado === "confirmado" };
+    const otro = await yaAnotado(); // se registró al mismo tiempo (doble toque): se responde como duplicado
+    if (otro) return otro;
   }
   throw new Error("No se pudo generar un código único para el sorteo");
+}
+
+/** "30.123.456", "30 123 456" o "30123456" → "30123456". Vacío si no parece un DNI. */
+export function normalizarDni(v: unknown): string {
+  const d = String(v ?? "").replace(/[\s.\-]/g, "");
+  if (!/^\d{6,9}$/.test(d)) return "";
+  const sinCeros = d.replace(/^0+/, "");
+  return sinCeros.length >= 6 && !/^(\d)\1+$/.test(sinCeros) ? sinCeros : "";
 }
 
 /** Confirmación automática (bot de WhatsApp): por código y, si se pasa, verificando que el número sea el registrado. */
@@ -312,32 +338,39 @@ export const DATOS_ADMIN: Record<string, (sp: SP) => Promise<unknown>> = {
     await requireAdmin();
     const sorteos = await listaSorteos();
     const elegido = elegir(sorteos, idDe(sp.get("sorteo")));
-    if (!elegido) return { sorteos: [], elegido: null, elegibles: 0, muestra: [], historial: [] };
+    if (!elegido) return { sorteos: [], elegido: null, elegibles: 0, dobles: 0, muestra: [], historial: [] };
     const [cuenta, muestra, historial] = await Promise.all([
-      q1(`SELECT COUNT(*)::int AS n FROM sorteo_participantes p WHERE ${ELEGIBLE}`, [elegido.id]),
+      q1(`SELECT COUNT(*)::int AS n, COUNT(*) FILTER (WHERE p.estado = 'confirmado')::int AS dobles FROM sorteo_participantes p WHERE ${ELEGIBLE}`, [elegido.id]),
       q(`SELECT p.codigo FROM sorteo_participantes p WHERE ${ELEGIBLE} ORDER BY random() LIMIT 150`, [elegido.id]),
       historialGanadores(0),
     ]);
     return {
-      sorteos: sorteos.map((s) => ({ id: s.id, titulo: s.titulo, activo: s.activo, confirmados: s.confirmados })),
+      sorteos: sorteos.map((s) => ({ id: s.id, titulo: s.titulo, activo: s.activo, registrados: s.registrados, confirmados: s.confirmados })),
       elegido,
       elegibles: cuenta!.n,
+      dobles: cuenta!.dobles,
       muestra: muestra.map((m) => m.codigo),
       historial,
     };
   },
 };
 
-const COLS_PARTICIPANTE = `p.id, p.sorteo_id, s.titulo AS sorteo_titulo, p.codigo, p.nombre, p.whatsapp, p.localidad, p.vehiculo, p.vencimiento_seguro,
+const COLS_PARTICIPANTE = `p.id, p.sorteo_id, s.titulo AS sorteo_titulo, p.codigo, p.nombre, p.dni, p.whatsapp, p.localidad, p.vehiculo, p.vencimiento_seguro,
   p.alertas_tormenta, p.estado, p.confirmado_por, p.origen, p.utm_source, p.utm_medium, p.utm_campaign, p.utm_term, p.utm_content,
   to_char(p.creado AT TIME ZONE '${ZONA}', 'DD/MM/YYYY HH24:MI') AS creado,
   to_char(p.confirmado_en AT TIME ZONE '${ZONA}', 'DD/MM/YYYY HH24:MI') AS confirmado_en,
   EXISTS (SELECT 1 FROM sorteo_ganadores g WHERE g.participante_id = p.id) AS sorteado`;
 
+/** Chances de cada participante en el sorteo: 2 si mandó su código por WhatsApp, 1 si no. */
+const CHANCES = (estado: string) => (estado === "confirmado" ? 2 : 1);
+
 const participanteVisible = (p: Row) => ({ ...p, wa: waDigitos(p.whatsapp), wa_visible: whatsappVisible(p.whatsapp) });
 
-/** Confirmados del sorteo que todavía no salieron sorteados ($1 = sorteo). */
-const ELEGIBLE = `p.sorteo_id = $1 AND p.estado = 'confirmado'
+/**
+ * Anotados del sorteo que todavía no salieron sorteados ($1 = sorteo). Participan todos; los confirmados
+ * (mandaron su código por WhatsApp) tienen doble chance: ver CHANCES.
+ */
+const ELEGIBLE = `p.sorteo_id = $1
   AND NOT EXISTS (SELECT 1 FROM sorteo_ganadores g WHERE g.sorteo_id = p.sorteo_id AND g.participante_id = p.id)`;
 
 /** Filtros de la tabla de participantes (también los usa la exportación). sorteoId 0 = todos los sorteos. */
@@ -365,7 +398,10 @@ function filtros(sp: SP, sorteoId: number) {
     const codigo = /^bs[\s-]?\d{4,6}$/i.test(busqueda) ? normalizarCodigo(busqueda) : "";
     const digitos = busqueda.replace(/[\s\-+()]/g, "");
     if (codigo) w.push(`p.codigo = ${p(codigo)}`); // índice único: instantáneo
-    else if (/^\d{4,}$/.test(digitos)) w.push(`(p.codigo = ${p(`BS-${digitos}`)} OR p.whatsapp LIKE ${p(`%${digitos}%`)})`);
+    else if (/^[\d.]{4,}$/.test(digitos)) {
+      const n = digitos.replace(/\./g, "");
+      w.push(`(p.codigo = ${p(`BS-${n}`)} OR p.dni = ${p(n.replace(/^0+/, ""))} OR p.whatsapp LIKE ${p(`%${n}%`)})`);
+    }
     else {
       const like = p(`%${busqueda.replace(/[\\%_]/g, (c) => "\\" + c)}%`);
       w.push(`(p.nombre ILIKE ${like} OR p.localidad ILIKE ${like} OR p.codigo ILIKE ${like})`);
@@ -511,10 +547,20 @@ export const ACCIONES_ADMIN: Record<string, (fd: FormData) => Promise<Row | void
     const prueba = txt(fd, "prueba") === "1";
     if (!(await q1("SELECT 1 FROM sorteos WHERE id = $1", [sorteoId]))) return { ok: false, error: "Ese sorteo no existe." };
     for (let intento = 0; intento < 5; intento++) {
-      const elegibles = await q(`SELECT p.id FROM sorteo_participantes p WHERE ${ELEGIBLE} ORDER BY p.id`, [sorteoId]);
-      if (!elegibles.length) return { ok: false, error: "No quedan participantes confirmados para sortear." };
-      // Generador criptográfico: cada confirmado tiene exactamente la misma probabilidad.
-      const elegido = elegibles[randomInt(elegibles.length)].id as number;
+      const elegibles = await q(`SELECT p.id, p.estado FROM sorteo_participantes p WHERE ${ELEGIBLE} ORDER BY p.id`, [sorteoId]);
+      if (!elegibles.length) return { ok: false, error: "No quedan participantes para sortear." };
+      // Generador criptográfico. Cada participante es una o dos «chances» seguidas en la lista (dos si mandó el código por
+      // WhatsApp): se elige un número al azar entre todas las chances y gana a quien le corresponde.
+      const total = elegibles.reduce((t, e) => t + CHANCES(e.estado), 0);
+      let numero = randomInt(total);
+      let elegido = elegibles[0].id as number;
+      for (const e of elegibles) {
+        numero -= CHANCES(e.estado);
+        if (numero < 0) {
+          elegido = e.id;
+          break;
+        }
+      }
       if (!prueba) {
         const r = await q1(
           `INSERT INTO sorteo_ganadores (sorteo_id, participante_id, tipo, elegibles, sorteado_por) VALUES ($1, $2, $3, $4, $5)
@@ -546,14 +592,14 @@ export async function exportar(sp: SP): Promise<Response> {
   const f = filtros(sp, todos ? 0 : s!.id);
   const filas = await q(`SELECT ${COLS_PARTICIPANTE} FROM sorteo_participantes p JOIN sorteos s ON s.id = p.sorteo_id WHERE ${f.where} ORDER BY p.id`, f.params);
   const cabecera = [
-    "Código", "Fecha de registro", "Nombre y apellido", "WhatsApp", "Localidad", "Vehículo", "Vencimiento del seguro", "Alertas de tormenta",
-    "Estado", "Confirmado el", "Confirmado por", "Origen (QR)", "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "Sorteo",
+    "Código", "Fecha de registro", "Nombre y apellido", "DNI", "WhatsApp", "Localidad", "Vehículo", "Vencimiento del seguro", "Alertas de tormenta",
+    "WhatsApp enviado", "Confirmado el", "Confirmado por", "Origen (QR)", "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "Sorteo",
   ];
   const csv = sp.get("formato") === "csv";
   const datos = filas.map((p) => [
-    p.codigo, p.creado ?? "", p.nombre, csv ? waDigitos(p.whatsapp) : p.whatsapp, p.localidad, VEHICULOS[p.vehiculo] ?? p.vehiculo,
+    p.codigo, p.creado ?? "", p.nombre, p.dni ?? "", csv ? waDigitos(p.whatsapp) : p.whatsapp, p.localidad, VEHICULOS[p.vehiculo] ?? p.vehiculo ?? "",
     p.vencimiento_seguro ? VENCIMIENTOS[p.vencimiento_seguro] ?? p.vencimiento_seguro : "", p.alertas_tormenta ? "Sí" : "No",
-    p.estado === "confirmado" ? "Confirmado" : "Pendiente", p.confirmado_en ?? "", p.confirmado_por ?? "", p.origen ?? "",
+    p.estado === "confirmado" ? "Sí (doble chance)" : "No (1 chance)", p.confirmado_en ?? "", p.confirmado_por ?? "", p.origen ?? "",
     p.utm_source ?? "", p.utm_medium ?? "", p.utm_campaign ?? "", p.utm_term ?? "", p.utm_content ?? "", p.sorteo_titulo,
   ].map((v) => String(v ?? "")));
   const nombre = `sorteo-${todos ? "todos" : s!.id}-participantes-${hoy()}`;
@@ -561,7 +607,7 @@ export async function exportar(sp: SP): Promise<Response> {
   if (csv) {
     return new Response(crearCsv(cabecera, datos), { headers: { ...hdr, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${nombre}.csv"` } });
   }
-  const xlsx = crearXlsx("Participantes", cabecera, datos, [11, 17, 28, 17, 18, 11, 20, 18, 12, 17, 18, 16, 14, 14, 16, 12, 14, 30]);
+  const xlsx = crearXlsx("Participantes", cabecera, datos, [11, 17, 28, 12, 17, 18, 11, 20, 18, 12, 17, 18, 16, 14, 14, 16, 12, 14, 30]);
   return new Response(new Uint8Array(xlsx), {
     headers: { ...hdr, "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": `attachment; filename="${nombre}.xlsx"` },
   });

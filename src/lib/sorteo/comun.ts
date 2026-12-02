@@ -12,6 +12,9 @@ const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "
 export const VENCIMIENTOS: [string, string][] = [...MESES.map((m, i): [string, string] => [String(i + 1).padStart(2, "0"), m]), ["sin_seguro", "No tengo seguro"]];
 export const VENCIMIENTO: Record<string, string> = Object.fromEntries(VENCIMIENTOS);
 
+/** Lo que se muestra como premio si en el panel no se cargó otro texto. */
+export const PREMIO_POR_DEFECTO = "Moto Mondial Max 110";
+
 export const ESTADO_SORTEO: Record<string, string> = { abierto: "Abierto", proximo: "Todavía no empezó", finalizado: "Inscripción cerrada" };
 
 /** Orígenes sugeridos para los QR (?src=). */
@@ -55,7 +58,7 @@ export const fechaCorta = (iso: string | null | undefined) => (iso ? iso.slice(0
 
 /** Mensaje de confirmación con el código. Si el texto configurado no tiene {codigo}, el código se agrega al final. */
 export function mensajeConfirmacion(plantilla: string, codigo: string): string {
-  const t = (plantilla || "Hola! Quiero confirmar mi participación en el sorteo Speedway de Bertona Seguros. Mi código es {codigo}").trim();
+  const t = (plantilla || "Hola! Me anoté en el sorteo de la moto de Bertona Seguros en el Speedway y quiero tener doble chance. Mi código es {codigo}").trim();
   return t.includes("{codigo}") ? t.split("{codigo}").join(codigo) : `${t} Mi código es ${codigo}`;
 }
 
