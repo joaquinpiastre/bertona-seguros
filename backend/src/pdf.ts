@@ -174,7 +174,8 @@ export async function generarReciboPdf(d: ReciboData): Promise<Uint8Array> {
     poliza: l.poliza, comp: l.compania, riesgo: [l.riesgo, l.dominio].filter(Boolean).join(" · "), cuota: l.cuota, vto: l.vtoCuota ? fecha(l.vtoCuota) : "-", importe: l.importe,
   }));
   const completa = filas.length > 8;
-  const alto = completa ? 842 : 421; // alto del área del recibo
+  // Alto del área del recibo. En media hoja se ajusta al final al contenido (sin espacio en blanco antes del pie).
+  let alto = completa ? 842 : 421;
   const rowH = filas.length <= 3 ? 21 : filas.length <= 6 ? 16 : !completa ? 12 : filas.length <= 20 ? 14 : 12;
   const fs = filas.length <= 3 ? 9.5 : filas.length <= 6 ? 8.5 : !completa ? 7.5 : filas.length <= 20 ? 8 : 7.5;
   const legal = envolver(c.bold, safe(RECIBO_LEGAL), 6.1, W - 2 * M);
@@ -250,9 +251,11 @@ export async function generarReciboPdf(d: ReciboData): Promise<Uint8Array> {
   centro(c, "PRODUCTOR DE SEGUROS", W / 2 + 8, top + 8, 6.3, c.bold, GRAY);
   centro(c, `${PRODUCTOR.nombre} · MAT. ${PRODUCTOR.matricula}`, W / 2 + 8, top + 19, 7.6, c.bold, INK);
 
-  // Pie (fin del recibo) y, en media hoja, línea de corte a la mitad de la hoja
+  // Pie (fin del recibo) pegado al contenido y, en media hoja, línea de corte debajo
+  top += Math.max(ssnW * SSN_RATIO, merW * MERIDIONAL_RATIO + 2, 26);
+  if (!completa) alto = Math.min(421, Math.ceil(top + 12 + 20));
   pie();
-  if (!completa) for (let x = 0; x < W; x += 10) c.page.drawLine({ start: { x, y: c.H - 421 }, end: { x: x + 5, y: c.H - 421 }, thickness: 0.5, color: LINE });
+  if (!completa) for (let x = 0; x < W; x += 10) c.page.drawLine({ start: { x, y: c.H - alto }, end: { x: x + 5, y: c.H - alto }, thickness: 0.5, color: LINE });
 
   return c.doc.save();
 }
