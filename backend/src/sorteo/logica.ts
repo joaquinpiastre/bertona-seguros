@@ -83,10 +83,11 @@ export function normalizarCodigo(v: unknown): string {
 const nuevoCodigo = (cifras: number) => `BS-${randomInt(10 ** (cifras - 1), 10 ** cifras)}`;
 
 // ───────── Límite de registros por IP (en memoria) ─────────
-// Generoso a propósito: en el autódromo mucha gente comparte la misma IP de la compañía de celular.
+// Muy generoso a propósito: en el autódromo cientos de celulares salen a internet por la misma IP de la compañía
+// (CGNAT). Solo frena a un programa que mande inscripciones sin parar.
 const VENTANA_MS = 10 * 60_000;
-const MAX_INTENTOS = 120; // envíos del formulario por IP cada 10 minutos
-const MAX_ALTAS = 30; // inscripciones nuevas por IP cada 10 minutos
+const MAX_INTENTOS = 2000; // envíos del formulario por IP cada 10 minutos
+const MAX_ALTAS = 600; // inscripciones nuevas por IP cada 10 minutos
 const ventanas = new Map<string, { intentos: number; altas: number; hasta: number }>();
 
 function ventanaDe(ip: string) {
@@ -528,6 +529,27 @@ export const ACCIONES_ADMIN: Record<string, (fd: FormData) => Promise<Row | void
     );
     if (!p) ir(volver, "error", "Ese participante no existe.");
     ir(volver, "ok", valor ? `${p!.codigo} confirmado.` : `${p!.codigo} volvió a quedar pendiente.`);
+  },
+
+  /** Confirma de una vez todos los códigos pegados (por ejemplo, copiados de los mensajes de WhatsApp). */
+  async confirmarVarios(fd) {
+    const yo = await requireAdmin();
+    const volver = volverDe(fd, "/admin/sorteo/participantes");
+    const texto = String(fd.get("codigos") ?? "").slice(0, 100_000);
+    const codigos = [...new Set([...texto.matchAll(/\bBS[\s-]?(\d{4,6})\b|(?<![\d-])(\d{4,6})(?![\d-])/gi)].map((m) => `BS-${m[1] ?? m[2]}`))];
+    if (!codigos.length) ir(volver, "error", "No encontramos ningún código (por ejemplo BS-4821) en lo que pegaste.");
+    const hechos = await q(
+      `UPDATE sorteo_participantes SET estado = 'confirmado', confirmado_en = now(), confirmado_por = $2
+       WHERE codigo = ANY($1::text[]) AND estado = 'pendiente' RETURNING codigo`,
+      [codigos, yo.nombre]
+    );
+    const existentes = await q("SELECT codigo FROM sorteo_participantes WHERE codigo = ANY($1::text[])", [codigos]);
+    const noEstan = codigos.filter((c) => !existentes.some((e) => e.codigo === c));
+    const yaEstaban = existentes.length - hechos.length;
+    const partes = [`${hechos.length} confirmado${hechos.length === 1 ? "" : "s"} (doble chance)`];
+    if (yaEstaban) partes.push(`${yaEstaban} ya estaba${yaEstaban === 1 ? "" : "n"} confirmado${yaEstaban === 1 ? "" : "s"}`);
+    if (noEstan.length) partes.push(`no existe${noEstan.length === 1 ? "" : "n"}: ${noEstan.slice(0, 30).join(", ")}${noEstan.length > 30 ? "…" : ""}`);
+    ir(volver, hechos.length || yaEstaban ? "ok" : "error", partes.join(" · ") + ".");
   },
 
   async eliminarParticipante(fd) {

@@ -22,7 +22,8 @@ g.__bz ??= {};
 async function crearRunner(): Promise<Runner> {
   if (process.env.DATABASE_URL) {
     const { Pool } = await import("pg");
-    const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 3 });
+    // 10 conexiones: alcanza para los picos del sorteo (mucha gente anotándose a la vez) sin acercarse al límite de Postgres.
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 10 });
     return {
       query: async (t, p) => (await pool.query(t, p as unknown[])).rows,
       exec: async (t) => {

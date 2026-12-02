@@ -3,7 +3,7 @@ import { SubmitButton } from "@/components/panel/Cliente";
 import { Badge, Card, Flash, PageHead, Tabla, Td, Th, btnGhost, btnPrimary, inputCls } from "@/components/panel/ui";
 import { BotonTexto } from "@/components/sorteo/admin/BotonTexto";
 import type { Row } from "@/lib/api";
-import { confirmarParticipante, eliminarParticipante } from "@/lib/sorteo/acciones";
+import { confirmarParticipante, confirmarVarios, eliminarParticipante } from "@/lib/sorteo/acciones";
 import { datoSorteo } from "@/lib/sorteo/api";
 import { VEHICULO, VEHICULOS, VENCIMIENTO, VENCIMIENTOS } from "@/lib/sorteo/comun";
 
@@ -93,6 +93,18 @@ export default async function Participantes({ searchParams }: { searchParams: SP
           <Link href={`/admin/sorteo/participantes${d.sorteo ? `?sorteo=${d.sorteo}` : ""}`} className={btnGhost}>Limpiar filtros</Link>
         </div>
       </form>
+
+      <details className="mb-4 border border-line bg-white p-4">
+        <summary className="cursor-pointer text-sm font-semibold text-brand-900">Confirmar varios códigos de una vez</summary>
+        <form action={confirmarVarios} className="mt-3 space-y-3">
+          <input type="hidden" name="volver" value={volver} />
+          <label className="block text-xs font-semibold text-ink-soft">
+            Pegá o escribí los códigos que llegaron por WhatsApp (pueden ir con el mensaje entero, separados por espacios, comas o renglones).
+            <textarea name="codigos" rows={4} placeholder="BS-4821 BS-1934 BS-7730…" className={`${inputCls} !mt-1 font-mono`} />
+          </label>
+          <SubmitButton variant="gold" pendiente="Confirmando…">Confirmar todos</SubmitButton>
+        </form>
+      </details>
 
       {unico && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-4 border-l-4 border-brand-700 bg-brand-50 p-4">

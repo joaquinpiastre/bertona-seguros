@@ -60,6 +60,10 @@ export async function confirmarParticipante(fd: FormData) {
   await ejecutar("confirmar", fd);
 }
 
+export async function confirmarVarios(fd: FormData) {
+  await ejecutar("confirmarVarios", fd);
+}
+
 export async function eliminarParticipante(fd: FormData) {
   await ejecutar("eliminarParticipante", fd);
 }
