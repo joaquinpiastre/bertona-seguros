@@ -4,7 +4,7 @@ import { Badge, Card, Dato, Flash, btnGhost } from "@/components/panel/ui";
 import { waLink } from "@/config/empresa";
 import { dato, type Row } from "@/lib/api";
 import { portalUsuario } from "@/lib/auth";
-import { ESTADOS_POLIZA, PERIODICIDAD, TIPOS_DOC, fecha, money } from "@/lib/format";
+import { ESTADOS_POLIZA, PERIODICIDAD, TIPOS_DOC, fecha, money, nombreSinExt } from "@/lib/format";
 
 export default async function MisPolizas({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; wa?: string }> }) {
   const sp = await searchParams;
@@ -43,7 +43,12 @@ export default async function MisPolizas({ searchParams }: { searchParams: Promi
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-soft">Documentos</p>
                 {mias.length === 0 ? <p className="text-sm text-ink-soft">Estamos preparando tus documentos. Si los necesitás ya, pedínoslos por WhatsApp.</p> : (
                   <div className="flex flex-wrap gap-2">
-                    {mias.map((d) => <a key={d.id} href={`/api/documento/${d.id}`} target="_blank" className={btnGhost}>{TIPOS_DOC[d.tipo] ?? d.tipo} <span className="text-xs font-normal text-ink-soft">PDF</span></a>)}
+                    {mias.map((d) => {
+                      // En las flotas hay varios certificados: se distinguen por el nombre del archivo (la patente).
+                      const repetido = mias.filter((x) => x.tipo === d.tipo).length > 1;
+                      const extra = repetido ? nombreSinExt(d.nombre) : "";
+                      return <a key={d.id} href={`/api/documento/${d.id}`} target="_blank" className={btnGhost}>{TIPOS_DOC[d.tipo] ?? d.tipo}{extra && ` ${extra}`} <span className="text-xs font-normal text-ink-soft">PDF</span></a>;
+                    })}
                   </div>
                 )}
                 <div className="mt-4 flex flex-wrap gap-2">

@@ -75,7 +75,18 @@ export const TIPOS_DOC: Record<string, string> = {
   otro: "Otro",
 };
 
-export const RAMOS_LISTA = [...RAMOS.map((r) => r.nombre), "Otro"];
+/** Nombre del archivo sin la extensión (en las flotas suele ser la patente: "AI049LN.pdf" → "AI049LN"). */
+export function nombreSinExt(nombre: unknown): string {
+  return String(nombre ?? "").replace(/\.[a-z0-9]{2,4}$/i, "").trim();
+}
+
+/** Todos los certificados de una póliza (las flotas tienen uno por unidad). */
+export function certificadosDe(p: { certs?: unknown; doc_cert?: unknown }): { id: number; nombre: string }[] {
+  if (Array.isArray(p.certs)) return p.certs as { id: number; nombre: string }[];
+  return p.doc_cert ? [{ id: Number(p.doc_cert), nombre: "" }] : [];
+}
+
+export const RAMOS_LISTA =[...RAMOS.map((r) => r.nombre), "Otro"];
 
 export const PARENTESCOS = ["Pareja", "Madre", "Padre", "Hijo/a", "Hermano/a", "Familiar", "Amigo/a", "Otro"];
 

@@ -6,7 +6,7 @@ import { AVISO_CLIENTES } from "@/config/avisos";
 import { EMPRESA, RECIBO_LEGAL, waLink } from "@/config/empresa";
 import { dato, type Row } from "@/lib/api";
 import { portalUsuario } from "@/lib/auth";
-import { ESTADOS_POLIZA, fecha, hoy, money, sumarDias } from "@/lib/format";
+import { ESTADOS_POLIZA, certificadosDe, fecha, hoy, money, nombreSinExt, sumarDias } from "@/lib/format";
 
 const ACCESOS: { href: string; titulo: string; texto: string; icono: NombreIcono }[] = [
   { href: "/portal/presentar", titulo: "Mis papeles", texto: "Mostrá tu seguro si te lo piden en la ruta", icono: "papeles" },
@@ -119,9 +119,13 @@ export default async function PortalInicio({ searchParams }: { searchParams: Pro
                   <strong className="text-brand-900">{p.compania}</strong> · {p.ramo} <Badge tono={p.estado === "vigente" ? "verde" : "ambar"}>{ESTADOS_POLIZA[p.estado]}</Badge>
                   <span className="block text-xs text-ink-soft">Póliza {p.numero}{p.riesgo ? ` · ${p.riesgo}` : ""}{p.dominio ? ` · ${p.dominio}` : ""}{p.hasta ? ` · vigente hasta ${fecha(p.hasta)}` : ""}</span>
                 </span>
-                <span className="flex gap-2">
+                <span className="flex flex-wrap gap-2">
                   {p.doc_poliza && <a href={`/api/documento/${p.doc_poliza}`} target="_blank" className={`${btnGhost} !px-3 !py-1.5 !text-xs`}>Póliza</a>}
-                  {p.doc_cert && <a href={`/api/documento/${p.doc_cert}`} target="_blank" className={`${btnGhost} !px-3 !py-1.5 !text-xs`}>Certificado</a>}
+                  {certificadosDe(p).map((d, i, todos) => (
+                    <a key={d.id} href={`/api/documento/${d.id}`} target="_blank" className={`${btnGhost} !px-3 !py-1.5 !text-xs`}>
+                      {todos.length > 1 ? `Certificado ${nombreSinExt(d.nombre) || i + 1}` : "Certificado"}
+                    </a>
+                  ))}
                 </span>
               </li>
             ))}

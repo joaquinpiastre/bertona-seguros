@@ -4,7 +4,7 @@ import { Card, Flash } from "@/components/panel/ui";
 import { EMPRESA } from "@/config/empresa";
 import { dato, type Row } from "@/lib/api";
 import { portalUsuario } from "@/lib/auth";
-import { fecha, hoy, money } from "@/lib/format";
+import { certificadosDe, fecha, hoy, money, nombreSinExt } from "@/lib/format";
 
 type Estado = { tono: "ok" | "aviso" | "error"; titulo: string; detalle: string };
 
@@ -40,6 +40,7 @@ export default async function Presentar({ searchParams }: { searchParams: Promis
       <div className="space-y-6">
         {polizas.map((p) => {
           const e = estadoDe(p, h);
+          const certs = certificadosDe(p);
           return (
             <article key={p.id} className="overflow-hidden border border-line bg-white shadow-soft">
               <div className={`${BANDA[e.tono]} px-5 py-4 text-white`}>
@@ -67,14 +68,26 @@ export default async function Presentar({ searchParams }: { searchParams: Promis
                   <Item k="Próximo vencimiento">{p.prox_venc ? fecha(p.prox_venc) : null}</Item>
                 </dl>
 
+                {certs.length > 1 && (
+                  <>
+                    <p className="mt-6 text-xs font-semibold uppercase tracking-wider text-ink-soft">Certificados de cobertura · {certs.length} unidades</p>
+                    <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                      {certs.map((d, i) => (
+                        <a key={d.id} href={`/api/documento/${d.id}`} target="_blank" className="flex items-center justify-center bg-brand-900 px-5 py-4 text-center text-base font-semibold text-white hover:bg-brand-700">
+                          Certificado {nombreSinExt(d.nombre) || i + 1} (PDF)
+                        </a>
+                      ))}
+                    </div>
+                  </>
+                )}
                 <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                  {p.doc_cert ? (
-                    <a href={`/api/documento/${p.doc_cert}`} target="_blank" className="flex items-center justify-center bg-brand-900 px-5 py-4 text-center text-base font-semibold text-white hover:bg-brand-700">
+                  {certs.length === 1 ? (
+                    <a href={`/api/documento/${certs[0].id}`} target="_blank" className="flex items-center justify-center bg-brand-900 px-5 py-4 text-center text-base font-semibold text-white hover:bg-brand-700">
                       Certificado de cobertura (PDF)
                     </a>
-                  ) : (
+                  ) : certs.length === 0 ? (
                     <p className="border border-dashed border-line px-4 py-3 text-sm text-ink-soft">Certificado de cobertura: todavía no cargado. Pedilo por WhatsApp.</p>
-                  )}
+                  ) : null}
                   {p.doc_poliza ? (
                     <a href={`/api/documento/${p.doc_poliza}`} target="_blank" className="flex items-center justify-center border-2 border-brand-900 px-5 py-4 text-center text-base font-semibold text-brand-900 hover:bg-brand-50">
                       Póliza completa (PDF)

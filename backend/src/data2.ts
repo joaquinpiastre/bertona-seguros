@@ -270,7 +270,9 @@ export const DATOS2: Record<string, (sp: SP) => Promise<unknown>> = {
       q(
         `SELECT ${COLS_POLIZA},
                 (SELECT id FROM documentos d WHERE d.poliza_id = p.id AND d.tipo = 'poliza' AND d.pago_id IS NULL ORDER BY id DESC LIMIT 1) AS doc_poliza,
-                (SELECT id FROM documentos d WHERE d.poliza_id = p.id AND d.tipo = 'certificado' AND d.pago_id IS NULL ORDER BY id DESC LIMIT 1) AS doc_cert
+                (SELECT id FROM documentos d WHERE d.poliza_id = p.id AND d.tipo = 'certificado' AND d.pago_id IS NULL ORDER BY id DESC LIMIT 1) AS doc_cert,
+                COALESCE((SELECT json_agg(json_build_object('id', d.id, 'nombre', d.nombre) ORDER BY d.id) FROM documentos d
+                          WHERE d.poliza_id = p.id AND d.tipo = 'certificado' AND d.pago_id IS NULL), '[]'::json) AS certs
          FROM polizas p WHERE p.id IN (${act}) AND p.estado IN ('vigente','en_tramite') ORDER BY p.id DESC`
       ),
       // Solo la próxima cuota a pagar de cada póliza (no todas las pendientes).
@@ -336,6 +338,8 @@ export const DATOS2: Record<string, (sp: SP) => Promise<unknown>> = {
                 (SELECT x.vencimiento::text FROM cuotas x WHERE x.poliza_id = p.id AND x.estado = 'pendiente' ORDER BY x.vencimiento LIMIT 1) AS prox_venc,
                 (SELECT id FROM documentos d WHERE d.poliza_id = p.id AND d.tipo = 'poliza' AND d.pago_id IS NULL ORDER BY id DESC LIMIT 1) AS doc_poliza,
                 (SELECT id FROM documentos d WHERE d.poliza_id = p.id AND d.tipo = 'certificado' AND d.pago_id IS NULL ORDER BY id DESC LIMIT 1) AS doc_cert,
+                COALESCE((SELECT json_agg(json_build_object('id', d.id, 'nombre', d.nombre) ORDER BY d.id) FROM documentos d
+                          WHERE d.poliza_id = p.id AND d.tipo = 'certificado' AND d.pago_id IS NULL), '[]'::json) AS certs,
                 (SELECT pg.id FROM pagos pg WHERE pg.poliza_id = p.id AND pg.estado = 'aplicado' ORDER BY pg.fecha DESC, pg.id DESC LIMIT 1) AS ult_pago_id,
                 (SELECT pg.recibo_nro FROM pagos pg WHERE pg.poliza_id = p.id AND pg.estado = 'aplicado' ORDER BY pg.fecha DESC, pg.id DESC LIMIT 1) AS ult_recibo,
                 (SELECT pg.fecha::text FROM pagos pg WHERE pg.poliza_id = p.id AND pg.estado = 'aplicado' ORDER BY pg.fecha DESC, pg.id DESC LIMIT 1) AS ult_pago_fecha
