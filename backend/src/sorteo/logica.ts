@@ -510,9 +510,10 @@ export const ACCIONES_ADMIN: Record<string, (fd: FormData) => Promise<Row | void
     const volver = `/admin/sorteo/${id}`;
     if (txt(fd, "confirmar") !== "ELIMINAR") ir(volver, "error", 'Para eliminar escribí exactamente "ELIMINAR".');
     if (await q1("SELECT 1 FROM sorteo_ganadores WHERE sorteo_id = $1 LIMIT 1", [id])) ir(volver, "error", "Este sorteo ya tiene ganadores sorteados: no se puede eliminar.");
-    await q("DELETE FROM sorteo_participantes WHERE sorteo_id = $1", [id]);
+    // La base de participantes se conserva siempre (se usa para los sorteos semanales): solo se elimina un sorteo vacío.
+    if (await q1("SELECT 1 FROM sorteo_participantes WHERE sorteo_id = $1 LIMIT 1", [id])) ir(volver, "error", "Este sorteo tiene participantes: queda guardado para no perder la base. Si no lo querés usar, desactivalo.");
     await q("DELETE FROM sorteos WHERE id = $1", [id]);
-    ir("/admin/sorteo", "ok", "Sorteo eliminado junto con sus participantes.");
+    ir("/admin/sorteo", "ok", "Sorteo eliminado.");
   },
 
   async confirmar(fd) {

@@ -4,7 +4,7 @@ import { updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { TAG_PUBLICO, accionSorteo, registrarEnBackend } from "./api";
-import type { EstadoInscripcion, ResultadoSorteo } from "./comun";
+import type { EstadoInscripcion, ResultadoSemanal, ResultadoSorteo } from "./comun";
 
 const CAMPOS = ["nombre", "dni", "whatsapp", "acepta"];
 const UTM = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
@@ -79,5 +79,20 @@ export async function sortear(fd: FormData): Promise<ResultadoSorteo> {
     tipo: r.tipo,
     elegibles: r.elegibles,
     ganador: r.ganador,
+  };
+}
+
+/** Sorteo semanal entre todas las personas de la base (no saca a nadie). Devuelve los ganadores para la animación. */
+export async function sortearSemanal(fd: FormData): Promise<ResultadoSemanal> {
+  const r = await accionSorteo("sortearSemanal", fd);
+  if (r.redirect) redirect(r.redirect);
+  return {
+    ok: !!r.ok,
+    error: r.error,
+    prueba: r.prueba,
+    titulo: r.titulo,
+    premio: r.premio,
+    participantes: r.participantes,
+    ganadores: r.ganadores,
   };
 }

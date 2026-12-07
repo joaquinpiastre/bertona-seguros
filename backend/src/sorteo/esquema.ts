@@ -69,6 +69,32 @@ const SENTENCIAS: string[] = [
   -- Un ganador (o suplente) no puede volver a salir en el mismo sorteo.
   CONSTRAINT sorteo_ganadores_unico UNIQUE (sorteo_id, participante_id)
 )`,
+
+  // Sorteo semanal: entre todas las personas de la base de participantes (no saca a nadie: todos siguen participando).
+  // Cada sorteo queda en el historial con una copia de los datos de sus ganadores.
+  `CREATE TABLE IF NOT EXISTS sorteo_semanales (
+  id SERIAL PRIMARY KEY,
+  titulo TEXT NOT NULL,
+  premio TEXT NOT NULL DEFAULT '',
+  participantes INT NOT NULL,
+  sin_repetir BOOLEAN NOT NULL DEFAULT FALSE,
+  sorteado_por TEXT,
+  creado TIMESTAMPTZ NOT NULL DEFAULT now()
+)`,
+  `CREATE TABLE IF NOT EXISTS sorteo_semanal_ganadores (
+  id SERIAL PRIMARY KEY,
+  semanal_id INT NOT NULL REFERENCES sorteo_semanales(id),
+  puesto INT NOT NULL,
+  participante_id INT REFERENCES sorteo_participantes(id) ON DELETE SET NULL,
+  persona TEXT NOT NULL,
+  codigo TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  dni TEXT,
+  whatsapp TEXT NOT NULL,
+  localidad TEXT NOT NULL DEFAULT '',
+  CONSTRAINT sorteo_semanal_ganadores_puesto UNIQUE (semanal_id, puesto)
+)`,
+  `CREATE INDEX IF NOT EXISTS idx_sorteo_semanal_ganadores_persona ON sorteo_semanal_ganadores (persona)`,
 ];
 
 /** Estructura de las tablas del sorteo como texto SQL (para la copia de seguridad). */

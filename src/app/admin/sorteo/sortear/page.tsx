@@ -11,7 +11,7 @@ export default async function Sortear({ searchParams }: { searchParams: Promise<
   const d = await datoSorteo<Datos>("sortear", { sorteo: sp.sorteo });
   return (
     <>
-      <PageHead title="Sortear" sub="El ganador sale al azar entre todos los anotados. Los que enviaron su código por WhatsApp (confirmados) tienen doble chance. Un ganador o suplente no puede volver a salir en el mismo sorteo." />
+      <PageHead title="Sorteo de la moto" sub="El ganador sale al azar entre todos los anotados. Los que enviaron su código por WhatsApp (confirmados) tienen doble chance. Un ganador o suplente no puede volver a salir en el mismo sorteo." />
       <Flash sp={sp} />
 
       {!d.elegido ? (

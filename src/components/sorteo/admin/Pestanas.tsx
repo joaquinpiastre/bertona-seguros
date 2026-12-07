@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 const PESTANAS = [
   { href: "/admin/sorteo", label: "Resumen" },
   { href: "/admin/sorteo/participantes", label: "Participantes" },
-  { href: "/admin/sorteo/sortear", label: "Sortear" },
+  { href: "/admin/sorteo/semanal", label: "Sorteo semanal" },
+  { href: "/admin/sorteo/sortear", label: "Sorteo de la moto" },
   { href: "/admin/sorteo/qr", label: "Códigos QR" },
 ];
 

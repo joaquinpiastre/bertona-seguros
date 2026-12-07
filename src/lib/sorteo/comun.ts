@@ -77,3 +77,14 @@ export type ResultadoSorteo = {
   elegibles?: number;
   ganador?: { codigo: string; nombre: string; localidad: string; wa_oculto: string };
 };
+
+export type GanadorSemanal = { puesto: number; codigo: string; nombre: string; localidad: string; wa_oculto: string };
+export type ResultadoSemanal = {
+  ok: boolean;
+  error?: string;
+  prueba?: boolean;
+  titulo?: string;
+  premio?: string;
+  participantes?: number;
+  ganadores?: GanadorSemanal[];
+};

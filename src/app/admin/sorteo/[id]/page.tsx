@@ -50,14 +50,18 @@ export default async function EditarSorteo({ params, searchParams }: Props) {
         <div className="p-5">
           {s.sorteados > 0 ? (
             <p className="text-sm text-ink-soft">Este sorteo ya tiene ganadores sorteados: queda guardado con su historial y no se puede eliminar.</p>
+          ) : s.registrados > 0 ? (
+            <p className="text-sm text-ink-soft">
+              Este sorteo tiene {s.registrados} participante{s.registrados === 1 ? "" : "s"}: queda guardado para no perder la base (se usa en los sorteos semanales). Si no lo querés usar, desactivalo.
+            </p>
           ) : (
             <form action={eliminarSorteo} className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="id" value={s.id} />
               <label className="text-sm font-semibold text-brand-900">
-                Para eliminar el sorteo y sus {s.registrados} participantes escribí <strong>ELIMINAR</strong>
+                Para eliminar el sorteo escribí <strong>ELIMINAR</strong>
                 <input name="confirmar" autoComplete="off" className={`${inputCls} max-w-xs`} />
               </label>
-              <SubmitButton variant="danger" pendiente="Eliminando…" confirmar="¿Eliminar el sorteo y todos sus participantes? No se puede deshacer.">Eliminar sorteo</SubmitButton>
+              <SubmitButton variant="danger" pendiente="Eliminando…" confirmar="¿Eliminar este sorteo? No se puede deshacer.">Eliminar sorteo</SubmitButton>
             </form>
           )}
         </div>
