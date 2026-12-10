@@ -9,10 +9,11 @@ import { bodyLimit } from "hono/body-limit";
 import { NoEncontrado, Redirigir } from "../flash";
 import { asegurarEsquema } from "./esquema";
 import { ACCIONES_ADMIN as ACCIONES_SORTEO, DATOS_ADMIN as DATOS_SORTEO, basesPublicas, confirmarPorCodigo, datosPublicos, exportar, registrar } from "./logica";
+import { ACCIONES_MENSAJES } from "./mensajes";
 import { ACCIONES_SEMANAL, DATOS_SEMANAL } from "./semanal";
 
 const DATOS_ADMIN = { ...DATOS_SORTEO, ...DATOS_SEMANAL };
-const ACCIONES_ADMIN = { ...ACCIONES_SORTEO, ...ACCIONES_SEMANAL };
+const ACCIONES_ADMIN = { ...ACCIONES_SORTEO, ...ACCIONES_SEMANAL, ...ACCIONES_MENSAJES };
 
 export const rutasSorteo = new Hono();
 

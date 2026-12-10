@@ -2,9 +2,9 @@ import { Card, Flash, PageHead } from "@/components/panel/ui";
 import { SorteadorSemanal } from "@/components/sorteo/admin/SorteadorSemanal";
 import type { Row } from "@/lib/api";
 import { datoSorteo } from "@/lib/sorteo/api";
-import { enlaceWhatsapp } from "@/lib/sorteo/comun";
+import { ContactoGanador, MensajeGanadores } from "@/components/sorteo/admin/Ganadores";
 
-type Datos = { personas: number; ya_ganaron: number; muestra: string[]; semana: string; historial: Row[] };
+type Datos = { personas: number; ya_ganaron: number; muestra: string[]; semana: string; historial: Row[]; mensaje_ganador: string };
 
 export default async function SorteoSemanal({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const sp = await searchParams;
@@ -20,6 +20,7 @@ export default async function SorteoSemanal({ searchParams }: { searchParams: Pr
       <SorteadorSemanal personas={d.personas} yaGanaron={d.ya_ganaron} muestra={d.muestra} semana={d.semana} />
 
       <Card title="Historial de sorteos semanales" className="mt-6">
+        <MensajeGanadores mensaje={d.mensaje_ganador} volver="/admin/sorteo/semanal" />
         {d.historial.length === 0 ? (
           <p className="text-sm text-ink-soft">Todavía no se hizo ningún sorteo semanal.</p>
         ) : (
@@ -44,17 +45,10 @@ export default async function SorteoSemanal({ searchParams }: { searchParams: Pr
                         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-500 text-sm font-bold text-brand-900">{g.puesto}°</span>
                         <span className="min-w-0">
                           <strong className="block text-brand-900">{g.nombre}</strong>
-                          <span className="block text-sm text-ink">{g.wa_visible}{g.dni ? ` · DNI ${g.dni}` : ""}</span>
-                          <span className="block text-xs text-ink-soft">{g.codigo}{g.localidad ? ` · ${g.localidad}` : ""}</span>
+                          <span className="block text-xs text-ink-soft">{g.codigo}{g.dni ? ` · DNI ${g.dni}` : ""}{g.localidad ? ` · ${g.localidad}` : ""}</span>
                         </span>
                       </span>
-                      <a
-                        href={enlaceWhatsapp(g.wa, `¡Hola ${String(g.nombre).split(" ")[0]}! Te escribimos de Bertona Seguros: ¡saliste sorteado/a en el sorteo semanal (${s.titulo})!${s.premio ? ` Ganaste: ${s.premio}.` : ""} Escribinos para coordinar la entrega del premio.`)}
-                        target="_blank" rel="noopener noreferrer"
-                        className="inline-flex min-h-10 items-center whitespace-nowrap bg-[#1fa855] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#188a45]"
-                      >
-                        Avisar por WhatsApp
-                      </a>
+                      <ContactoGanador g={g} plantilla={d.mensaje_ganador} sorteo={`sorteo semanal (${String(s.titulo).toLowerCase()})`} premio={s.premio} />
                     </li>
                   ))}
                 </ol>

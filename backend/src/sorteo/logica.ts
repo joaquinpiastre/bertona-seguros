@@ -6,6 +6,7 @@ import { NoEncontrado, ir, txt } from "../flash";
 import { esFecha, hoy } from "../format";
 import { crearCsv, crearXlsx } from "./planilla";
 import { BASES_POR_DEFECTO, MENSAJE_POR_DEFECTO, TITULO_POR_DEFECTO, WHATSAPP_POR_DEFECTO } from "./textos";
+import { leerMensajeGanador } from "./mensajes";
 import { normalizarWhatsapp, waDigitos, whatsappOculto, whatsappVisible } from "./whatsapp";
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -339,11 +340,12 @@ export const DATOS_ADMIN: Record<string, (sp: SP) => Promise<unknown>> = {
     await requireSorteo();
     const sorteos = await listaSorteos();
     const elegido = elegir(sorteos, idDe(sp.get("sorteo")));
-    if (!elegido) return { sorteos: [], elegido: null, elegibles: 0, dobles: 0, muestra: [], historial: [] };
-    const [cuenta, muestra, historial] = await Promise.all([
+    if (!elegido) return { sorteos: [], elegido: null, elegibles: 0, dobles: 0, muestra: [], historial: [], mensaje_ganador: await leerMensajeGanador() };
+    const [cuenta, muestra, historial, mensaje] = await Promise.all([
       q1(`SELECT COUNT(*)::int AS n, COUNT(*) FILTER (WHERE p.estado = 'confirmado')::int AS dobles FROM sorteo_participantes p WHERE ${ELEGIBLE}`, [elegido.id]),
       q(`SELECT p.codigo FROM sorteo_participantes p WHERE ${ELEGIBLE} ORDER BY random() LIMIT 150`, [elegido.id]),
       historialGanadores(0),
+      leerMensajeGanador(),
     ]);
     return {
       sorteos: sorteos.map((s) => ({ id: s.id, titulo: s.titulo, activo: s.activo, registrados: s.registrados, confirmados: s.confirmados })),
@@ -352,6 +354,7 @@ export const DATOS_ADMIN: Record<string, (sp: SP) => Promise<unknown>> = {
       dobles: cuenta!.dobles,
       muestra: muestra.map((m) => m.codigo),
       historial,
+      mensaje_ganador: mensaje,
     };
   },
 };
@@ -413,7 +416,7 @@ function filtros(sp: SP, sorteoId: number) {
 
 async function historialGanadores(sorteoId: number) {
   const filas = await q(
-    `SELECT g.id, g.tipo, g.elegibles, g.sorteado_por, g.sorteo_id, s.titulo AS sorteo_titulo,
+    `SELECT g.id, g.tipo, g.elegibles, g.sorteado_por, g.sorteo_id, s.titulo AS sorteo_titulo, s.premio AS sorteo_premio,
             to_char(g.creado AT TIME ZONE '${ZONA}', 'DD/MM/YYYY HH24:MI') AS fecha,
             p.codigo, p.nombre, p.localidad, p.whatsapp, p.estado
      FROM sorteo_ganadores g JOIN sorteos s ON s.id = g.sorteo_id JOIN sorteo_participantes p ON p.id = g.participante_id

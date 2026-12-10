@@ -9,6 +9,7 @@ import { requireSorteo } from "../auth";
 import { q, q1 } from "../db";
 import { txt } from "../flash";
 import { hoy } from "../format";
+import { leerMensajeGanador } from "./mensajes";
 import { waDigitos, whatsappOculto, whatsappVisible } from "./whatsapp";
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -62,7 +63,7 @@ export const DATOS_SEMANAL: Record<string, (sp: URLSearchParams) => Promise<unkn
   /** Pantalla del sorteo semanal: cuántas personas hay, códigos para la animación e historial. */
   async semanal() {
     await requireSorteo();
-    const [cuenta, muestra, lista] = await Promise.all([
+    const [cuenta, muestra, lista, mensaje] = await Promise.all([
       q1(
         `SELECT COUNT(*)::int AS personas,
                 COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM sorteo_semanal_ganadores g WHERE g.persona = t.persona))::int AS ya_ganaron
@@ -70,6 +71,7 @@ export const DATOS_SEMANAL: Record<string, (sp: URLSearchParams) => Promise<unkn
       ),
       q(`SELECT codigo FROM (${PERSONAS}) t ORDER BY random() LIMIT 150`),
       historial(),
+      leerMensajeGanador(),
     ]);
     return {
       personas: cuenta!.personas,
@@ -77,6 +79,7 @@ export const DATOS_SEMANAL: Record<string, (sp: URLSearchParams) => Promise<unkn
       muestra: muestra.map((m) => m.codigo),
       semana: semanaDe(),
       historial: lista,
+      mensaje_ganador: mensaje,
     };
   },
 };

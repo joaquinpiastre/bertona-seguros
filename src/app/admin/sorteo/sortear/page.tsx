@@ -3,8 +3,9 @@ import { Badge, Card, Flash, LinkBtn, PageHead, Tabla, Td, Th } from "@/componen
 import { Sorteador } from "@/components/sorteo/admin/Sorteador";
 import type { Row } from "@/lib/api";
 import { datoSorteo } from "@/lib/sorteo/api";
+import { ContactoGanador, MensajeGanadores } from "@/components/sorteo/admin/Ganadores";
 
-type Datos = { sorteos: Row[]; elegido: Row | null; elegibles: number; dobles: number; muestra: string[]; historial: Row[] };
+type Datos = { sorteos: Row[]; elegido: Row | null; elegibles: number; dobles: number; muestra: string[]; historial: Row[]; mensaje_ganador: string };
 
 export default async function Sortear({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; sorteo?: string }> }) {
   const sp = await searchParams;
@@ -42,8 +43,9 @@ export default async function Sortear({ searchParams }: { searchParams: Promise<
       )}
 
       <Card title="Historial de ganadores" className="mt-6">
-        <div className="-m-5">
-          <Tabla head={<><Th>Fecha</Th><Th>Resultado</Th><Th>Ganador</Th><Th>Detalle</Th><Th /></>} vacio="Todavía no se sorteó nada.">
+        <MensajeGanadores mensaje={d.mensaje_ganador} volver="/admin/sorteo/sortear" />
+        <div className="-mx-5 -mb-5">
+          <Tabla head={<><Th>Fecha</Th><Th>Resultado</Th><Th>Ganador</Th><Th>Teléfono y aviso</Th><Th>Detalle</Th></>} vacio="Todavía no se sorteó nada.">
             {d.historial.map((g) => (
               <tr key={g.id}>
                 <Td>
@@ -56,15 +58,14 @@ export default async function Sortear({ searchParams }: { searchParams: Promise<
                 </Td>
                 <Td>
                   <span className="font-semibold text-brand-900">{g.nombre}</span>
-                  <span className="block whitespace-nowrap text-sm text-ink">{g.wa_visible}</span>
                   <span className="block text-xs text-ink-soft">{g.localidad}</span>
+                </Td>
+                <Td>
+                  <ContactoGanador g={g} plantilla={d.mensaje_ganador} sorteo={g.sorteo_titulo} premio={g.sorteo_premio} />
                 </Td>
                 <Td>
                   <span className="whitespace-nowrap">Entre {g.elegibles} participante{g.elegibles === 1 ? "" : "s"}</span>
                   <span className="block text-xs text-ink-soft">Sorteó: {g.sorteado_por ?? "—"}</span>
-                </Td>
-                <Td right>
-                  <a href={`https://wa.me/${g.wa}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center whitespace-nowrap bg-[#1fa855] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#188a45]">Abrir WhatsApp</a>
                 </Td>
               </tr>
             ))}

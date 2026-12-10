@@ -95,6 +95,12 @@ const SENTENCIAS: string[] = [
   CONSTRAINT sorteo_semanal_ganadores_puesto UNIQUE (semanal_id, puesto)
 )`,
   `CREATE INDEX IF NOT EXISTS idx_sorteo_semanal_ganadores_persona ON sorteo_semanal_ganadores (persona)`,
+
+  // Textos del módulo que edita la oficina (por ejemplo, el mensaje para avisar a los ganadores).
+  `CREATE TABLE IF NOT EXISTS sorteo_config (
+  clave TEXT PRIMARY KEY,
+  valor TEXT NOT NULL
+)`,
 ];
 
 /** Estructura de las tablas del sorteo como texto SQL (para la copia de seguridad). */

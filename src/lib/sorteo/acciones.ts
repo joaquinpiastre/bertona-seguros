@@ -96,3 +96,8 @@ export async function sortearSemanal(fd: FormData): Promise<ResultadoSemanal> {
     ganadores: r.ganadores,
   };
 }
+
+/** Guarda el mensaje predeterminado para avisar a los ganadores por WhatsApp. */
+export async function guardarMensajeGanador(fd: FormData) {
+  await ejecutar("guardarMensajeGanador", fd);
+}

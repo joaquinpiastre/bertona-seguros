@@ -88,3 +88,25 @@ export type ResultadoSemanal = {
   participantes?: number;
   ganadores?: GanadorSemanal[];
 };
+
+/** Marcadores que se pueden usar en el mensaje para los ganadores. */
+export const MARCADORES_GANADOR: [string, string][] = [
+  ["{nombre}", "primer nombre"],
+  ["{nombre_completo}", "nombre y apellido"],
+  ["{premio}", "el premio"],
+  ["{sorteo}", "qué sorteo ganó"],
+  ["{codigo}", "su código (BS-…)"],
+];
+
+/** Completa el mensaje predeterminado con los datos de un ganador. */
+export function mensajeGanador(plantilla: string, d: { nombre: string; premio?: string | null; sorteo: string; codigo: string }): string {
+  const nombre = String(d.nombre ?? "").trim();
+  const valores: Record<string, string> = {
+    "{nombre}": nombre.split(" ")[0] || nombre,
+    "{nombre_completo}": nombre,
+    "{premio}": String(d.premio ?? "").trim() || "a confirmar",
+    "{sorteo}": d.sorteo,
+    "{codigo}": d.codigo,
+  };
+  return plantilla.replace(/\{(nombre_completo|nombre|premio|sorteo|codigo)\}/g, (m) => valores[m] ?? m);
+}
