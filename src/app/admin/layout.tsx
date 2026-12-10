@@ -24,7 +24,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <div className="flex items-center gap-2">
             <span className="hidden max-w-48 truncate text-sm text-brand-100 sm:block">{u.nombre}</span>
             <TamanoLetra claro />
-            <form action={logout}><SubmitButton variant="ghost" small pendiente="Saliendo…">Salir</SubmitButton></form>
+            <form action={logout}><SubmitButton variant="ghost" small pendiente="Cerrando…">Cerrar sesión</SubmitButton></form>
           </div>
         </div>
         <main className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">{children}</main>
@@ -34,7 +34,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const cont = await dato<{ alertas: number; pagos: number; chat?: number }>("contadores").catch(() => ({ alertas: 0, pagos: 0, chat: 0 }));
   return (
     <div className="escala-panel min-h-screen bg-soft pb-24 lg:flex lg:pb-0">
-      <aside className="hidden w-72 shrink-0 flex-col bg-brand-900 lg:flex">
+      <aside className="hidden w-72 shrink-0 flex-col bg-brand-900 lg:sticky lg:top-0 lg:flex lg:h-screen">
         <div className="border-b border-white/10 p-5">
           <Link href="/admin"><Logo light /></Link>
           <Link href="/admin/pagos/nuevo" className="mt-5 flex items-center justify-center gap-2 bg-accent-500 px-4 py-3.5 text-base font-bold text-brand-900 transition hover:bg-accent-400">
@@ -46,7 +46,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <p className="truncate font-semibold text-white">{u.nombre}</p>
           <p className="truncate text-xs">{u.email}</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <form action={logout}><SubmitButton variant="ghost" small pendiente="Saliendo…">Salir</SubmitButton></form>
+            <form action={logout}><SubmitButton variant="ghost" small pendiente="Cerrando…">Cerrar sesión</SubmitButton></form>
             <TamanoLetra claro />
           </div>
           <Link href="/" className="mt-3 inline-block text-xs underline underline-offset-4 hover:text-white">Ver el sitio</Link>
@@ -58,7 +58,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Link href="/admin"><Logo light /></Link>
           <div className="flex items-center gap-2">
             <TamanoLetra claro />
-            <form action={logout}><SubmitButton variant="ghost" small pendiente="Saliendo…">Salir</SubmitButton></form>
+            <form action={logout}><SubmitButton variant="ghost" small pendiente="Cerrando…">Cerrar sesión</SubmitButton></form>
           </div>
         </div>
         <main className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">{children}</main>
