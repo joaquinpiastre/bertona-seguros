@@ -124,11 +124,13 @@ export async function crearAdmin(fd: FormData) {
   if (!EMAIL_RE.test(email)) ir("/admin/equipo", "error", "Email inválido.");
   if (pass.length < 8) ir("/admin/equipo", "error", "La contraseña debe tener al menos 8 caracteres.");
   if (await q1("SELECT 1 FROM usuarios WHERE email = $1", [email])) ir("/admin/equipo", "error", "Ese email ya está en uso.");
+  // «sorteo»: solo entra a la sección Sorteo del panel (no ve clientes, pólizas ni pagos).
+  const rol = txt(fd, "rol") === "sorteo" ? "sorteo" : "admin";
   await q(
-    "INSERT INTO usuarios (email, nombre, password_hash, rol, debe_cambiar_password) VALUES ($1,$2,$3,'admin',TRUE)",
-    [email, nombre, await bcrypt.hash(pass, 10)]
+    "INSERT INTO usuarios (email, nombre, password_hash, rol, debe_cambiar_password) VALUES ($1,$2,$3,$4,TRUE)",
+    [email, nombre, await bcrypt.hash(pass, 10), rol]
   );
-  ir("/admin/equipo", "ok", "Administrador creado.");
+  ir("/admin/equipo", "ok", rol === "sorteo" ? "Usuario de sorteos creado: solo puede entrar a la sección Sorteo." : "Administrador creado.");
 }
 
 // ───────── Contactos de emergencia (desde el panel admin) ─────────

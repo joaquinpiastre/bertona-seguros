@@ -1,9 +1,11 @@
 import { SubmitButton } from "@/components/panel/Cliente";
 import { Card, Field, Flash, LinkBtn, PageHead, TextArea } from "@/components/panel/ui";
 import { crearCliente } from "@/lib/actions/admin";
+import { requireAdmin } from "@/lib/auth";
 
 export default async function NuevoCliente({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const sp = await searchParams;
+  await requireAdmin();
   return (
     <>
       <PageHead title="Nuevo cliente" actions={<LinkBtn href="/admin/clientes">Volver</LinkBtn>} />

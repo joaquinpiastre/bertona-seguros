@@ -2,7 +2,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { iniciarSesion, iniciarSesionDni } from "../api";
-import { cerrarSesion, guardarSesion } from "../auth";
+import { cerrarSesion, guardarSesion, inicioDe } from "../auth";
 import { ir } from "../flash";
 
 /** Ingreso del personal (email + contraseña). */
@@ -12,7 +12,7 @@ export async function login(fd: FormData) {
   const r = await iniciarSesion(email, pass);
   if (r.error || !r.token) ir("/ingresar?modo=equipo", "error", r.error ?? "No se pudo ingresar.");
   await guardarSesion(r.token!);
-  redirect(r.rol === "admin" ? "/admin" : "/portal");
+  redirect(inicioDe(r.rol));
 }
 
 /** Ingreso de clientes: DNI y contraseña (la define la oficina). */

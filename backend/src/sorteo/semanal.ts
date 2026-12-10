@@ -5,7 +5,7 @@
  * Cada sorteo queda guardado en el historial con una copia de los datos de los ganadores.
  */
 import { randomInt } from "node:crypto";
-import { requireAdmin } from "../auth";
+import { requireSorteo } from "../auth";
 import { q, q1 } from "../db";
 import { txt } from "../flash";
 import { hoy } from "../format";
@@ -61,7 +61,7 @@ async function historial() {
 export const DATOS_SEMANAL: Record<string, (sp: URLSearchParams) => Promise<unknown>> = {
   /** Pantalla del sorteo semanal: cuántas personas hay, códigos para la animación e historial. */
   async semanal() {
-    await requireAdmin();
+    await requireSorteo();
     const [cuenta, muestra, lista] = await Promise.all([
       q1(
         `SELECT COUNT(*)::int AS personas,
@@ -84,7 +84,7 @@ export const DATOS_SEMANAL: Record<string, (sp: URLSearchParams) => Promise<unkn
 export const ACCIONES_SEMANAL: Record<string, (fd: FormData) => Promise<Row | void>> = {
   /** Sortea los ganadores de la semana y los guarda en el historial. Con prueba=1 no se guarda nada. */
   async sortearSemanal(fd) {
-    const yo = await requireAdmin();
+    const yo = await requireSorteo();
     const prueba = txt(fd, "prueba") === "1";
     const sinRepetir = txt(fd, "sin_repetir") === "1";
     const cantidad = Math.min(MAX_GANADORES, Math.max(1, Math.trunc(Number(txt(fd, "cantidad"))) || 1));

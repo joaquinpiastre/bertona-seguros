@@ -1,6 +1,6 @@
 /** Sorteo Speedway: registro público, panel (configuración, participantes, métricas, sorteo) y confirmación por código. */
 import { randomInt } from "node:crypto";
-import { requireAdmin } from "../auth";
+import { requireSorteo } from "../auth";
 import { q, q1 } from "../db";
 import { NoEncontrado, ir, txt } from "../flash";
 import { esFecha, hoy } from "../format";
@@ -269,7 +269,7 @@ async function metricas(sorteoId: number) {
 export const DATOS_ADMIN: Record<string, (sp: SP) => Promise<unknown>> = {
   /** Resumen: lista de sorteos y métricas del elegido. */
   async resumen(sp) {
-    await requireAdmin();
+    await requireSorteo();
     const sorteos = await listaSorteos();
     const elegido = elegir(sorteos, idDe(sp.get("sorteo")));
     return { sorteos, elegido, metricas: elegido ? await metricas(elegido.id) : null };
@@ -277,7 +277,7 @@ export const DATOS_ADMIN: Record<string, (sp: SP) => Promise<unknown>> = {
 
   /** Un sorteo para editarlo. */
   async sorteo(sp) {
-    await requireAdmin();
+    await requireSorteo();
     const s = await q1(
       `SELECT ${COLS_SORTEO}, s.bases,
               (SELECT COUNT(*)::int FROM sorteo_participantes p WHERE p.sorteo_id = s.id) AS registrados,
@@ -291,7 +291,7 @@ export const DATOS_ADMIN: Record<string, (sp: SP) => Promise<unknown>> = {
 
   /** Valores con los que arranca un sorteo nuevo. */
   async nuevo() {
-    await requireAdmin();
+    await requireSorteo();
     const ultimo = await q1("SELECT whatsapp, mensaje, bases FROM sorteos ORDER BY id DESC LIMIT 1");
     return {
       valores: {
@@ -304,7 +304,7 @@ export const DATOS_ADMIN: Record<string, (sp: SP) => Promise<unknown>> = {
   },
 
   async participantes(sp) {
-    await requireAdmin();
+    await requireSorteo();
     const sorteos = await listaSorteos();
     const todos = sp.get("sorteo") === "0";
     const elegido = todos ? null : elegir(sorteos, idDe(sp.get("sorteo")));
@@ -336,7 +336,7 @@ export const DATOS_ADMIN: Record<string, (sp: SP) => Promise<unknown>> = {
 
   /** Pantalla del sorteo: cuántos participan, códigos para la animación e historial de ganadores. */
   async sortear(sp) {
-    await requireAdmin();
+    await requireSorteo();
     const sorteos = await listaSorteos();
     const elegido = elegir(sorteos, idDe(sp.get("sorteo")));
     if (!elegido) return { sorteos: [], elegido: null, elegibles: 0, dobles: 0, muestra: [], historial: [] };
@@ -443,7 +443,7 @@ async function activar(id: number) {
 
 export const ACCIONES_ADMIN: Record<string, (fd: FormData) => Promise<Row | void>> = {
   async guardar(fd) {
-    await requireAdmin();
+    await requireSorteo();
     const id = idDe(txt(fd, "id"));
     const volver = id ? `/admin/sorteo/${id}` : "/admin/sorteo/nuevo";
     const titulo = limpiar(txt(fd, "titulo"), 120);
@@ -488,7 +488,7 @@ export const ACCIONES_ADMIN: Record<string, (fd: FormData) => Promise<Row | void
   },
 
   async activar(fd) {
-    await requireAdmin();
+    await requireSorteo();
     const id = idDe(txt(fd, "id"));
     const volver = volverDe(fd, `/admin/sorteo/${id}`);
     if (!(await q1("SELECT 1 FROM sorteos WHERE id = $1", [id]))) ir("/admin/sorteo", "error", "Ese sorteo no existe.");
@@ -505,7 +505,7 @@ export const ACCIONES_ADMIN: Record<string, (fd: FormData) => Promise<Row | void
   },
 
   async eliminar(fd) {
-    await requireAdmin();
+    await requireSorteo();
     const id = idDe(txt(fd, "id"));
     const volver = `/admin/sorteo/${id}`;
     if (txt(fd, "confirmar") !== "ELIMINAR") ir(volver, "error", 'Para eliminar escribí exactamente "ELIMINAR".');
@@ -517,7 +517,7 @@ export const ACCIONES_ADMIN: Record<string, (fd: FormData) => Promise<Row | void
   },
 
   async confirmar(fd) {
-    const yo = await requireAdmin();
+    const yo = await requireSorteo();
     const id = idDe(txt(fd, "id"));
     const volver = volverDe(fd, "/admin/sorteo/participantes");
     const valor = txt(fd, "valor") === "1";
@@ -534,7 +534,7 @@ export const ACCIONES_ADMIN: Record<string, (fd: FormData) => Promise<Row | void
 
   /** Confirma de una vez todos los códigos pegados (por ejemplo, copiados de los mensajes de WhatsApp). */
   async confirmarVarios(fd) {
-    const yo = await requireAdmin();
+    const yo = await requireSorteo();
     const volver = volverDe(fd, "/admin/sorteo/participantes");
     const texto = String(fd.get("codigos") ?? "").slice(0, 100_000);
     const codigos = [...new Set([...texto.matchAll(/\bBS[\s-]?(\d{4,6})\b|(?<![\d-])(\d{4,6})(?![\d-])/gi)].map((m) => `BS-${m[1] ?? m[2]}`))];
@@ -554,7 +554,7 @@ export const ACCIONES_ADMIN: Record<string, (fd: FormData) => Promise<Row | void
   },
 
   async eliminarParticipante(fd) {
-    await requireAdmin();
+    await requireSorteo();
     const id = idDe(txt(fd, "id"));
     const volver = volverDe(fd, "/admin/sorteo/participantes");
     if (await q1("SELECT 1 FROM sorteo_ganadores WHERE participante_id = $1", [id])) ir(volver, "error", "Ese participante salió sorteado: queda en el historial y no se puede eliminar.");
@@ -564,7 +564,7 @@ export const ACCIONES_ADMIN: Record<string, (fd: FormData) => Promise<Row | void
 
   /** Sortea un ganador (o suplente) entre los confirmados que todavía no salieron. Con prueba=1 no se guarda nada. */
   async sortear(fd) {
-    const yo = await requireAdmin();
+    const yo = await requireSorteo();
     const sorteoId = idDe(txt(fd, "sorteo_id"));
     const tipo = txt(fd, "tipo") === "suplente" ? "suplente" : "ganador";
     const prueba = txt(fd, "prueba") === "1";
@@ -607,7 +607,7 @@ export const ACCIONES_ADMIN: Record<string, (fd: FormData) => Promise<Row | void
 
 // ───────── Exportar (Excel o CSV, con los mismos filtros de la tabla) ─────────
 export async function exportar(sp: SP): Promise<Response> {
-  const u = await requireAdmin().catch(() => null);
+  const u = await requireSorteo().catch(() => null);
   if (!u) return new Response("No autorizado", { status: 403 });
   const todos = sp.get("sorteo") === "0";
   const s = todos ? null : await q1(`SELECT id, titulo FROM sorteos WHERE id = $1`, [idDe(sp.get("sorteo"))]);

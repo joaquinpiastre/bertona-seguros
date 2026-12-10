@@ -7,7 +7,7 @@ export type Usuario = {
   id: number;
   email: string;
   nombre: string;
-  rol: "admin" | "socio";
+  rol: "admin" | "socio" | "sorteo";
   cliente_id: number | null;
   debe_cambiar_password: boolean;
 };
@@ -44,6 +44,16 @@ export const getUsuario = cache(async (): Promise<Usuario | null> => {
 export async function requireAdmin(): Promise<Usuario> {
   const u = await getUsuario();
   if (!u || u.rol !== "admin") redirect("/ingresar");
+  return u;
+}
+
+/** Pantalla de inicio de cada rol después de ingresar. */
+export const inicioDe = (rol: string | undefined) => (rol === "admin" ? "/admin" : rol === "sorteo" ? "/admin/sorteo/semanal" : "/portal");
+
+/** Sección Sorteo del panel: el administrador o el personal con usuario «solo sorteos». */
+export async function requireSorteo(): Promise<Usuario> {
+  const u = await getUsuario();
+  if (!u || (u.rol !== "admin" && u.rol !== "sorteo")) redirect("/ingresar");
   return u;
 }
 

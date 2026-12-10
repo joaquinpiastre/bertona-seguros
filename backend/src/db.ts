@@ -96,7 +96,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
   email TEXT NOT NULL UNIQUE,
   nombre TEXT NOT NULL,
   password_hash TEXT NOT NULL,
-  rol TEXT NOT NULL CHECK (rol IN ('admin','socio')),
+  rol TEXT NOT NULL CHECK (rol IN ('admin','socio','sorteo')),
   cliente_id INT REFERENCES clientes(id) ON DELETE CASCADE,
   activo BOOLEAN NOT NULL DEFAULT TRUE,
   debe_cambiar_password BOOLEAN NOT NULL DEFAULT FALSE,
@@ -356,6 +356,17 @@ async function inicializar(r: Runner) {
   };
   for (const [k, v] of Object.entries(semillas)) {
     await r.query("INSERT INTO config (clave, valor) VALUES ($1, $2) ON CONFLICT (clave) DO NOTHING", [k, v]);
+  }
+  // Rol «sorteo» (personal que solo hace los sorteos): se amplía el control de roles en bases creadas antes.
+  try {
+    const chk = await r.query(
+      "SELECT conname, pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conrelid = 'usuarios'::regclass AND contype = 'c'"
+    );
+    const viejos = chk.filter((c) => String(c.def).includes("'socio'") && !String(c.def).includes("'sorteo'"));
+    for (const c of viejos) await r.query(`ALTER TABLE usuarios DROP CONSTRAINT "${String(c.conname).replace(/"/g, '""')}"`);
+    if (viejos.length) await r.query("ALTER TABLE usuarios ADD CONSTRAINT usuarios_rol_check CHECK (rol IN ('admin','socio','sorteo'))");
+  } catch (e) {
+    console.warn("[db] No se pudo agregar el rol sorteo:", (e as Error).message);
   }
   // Clientes que ya tenían usuario: su DNI pasa a ser el usuario de ingreso.
   try {

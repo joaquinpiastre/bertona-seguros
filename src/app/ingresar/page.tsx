@@ -9,7 +9,7 @@ import { SolicitarAlta } from "@/components/SolicitarAlta";
 import { Flash, inputCls } from "@/components/panel/ui";
 import { EMPRESA, waLink } from "@/config/empresa";
 import { login, loginDni } from "@/lib/actions/auth";
-import { getUsuario } from "@/lib/auth";
+import { getUsuario, inicioDe } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Ingresar", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ export default async function Ingresar({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const u = await getUsuario();
   // Si llegó con un mensaje de error no lo redirigimos: la sesión ya se cerró.
-  if (u && !sp.error) redirect(u.rol === "admin" ? "/admin" : "/portal");
+  if (u && !sp.error) redirect(inicioDe(u.rol));
   const equipo = sp.modo === "equipo";
   const noEncontrado = sp.noenc === "1";
 

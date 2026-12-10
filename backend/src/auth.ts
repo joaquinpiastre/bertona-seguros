@@ -31,7 +31,7 @@ export type Usuario = {
   id: number;
   email: string;
   nombre: string;
-  rol: "admin" | "socio";
+  rol: "admin" | "socio" | "sorteo";
   cliente_id: number | null;
   debe_cambiar_password: boolean;
 };
@@ -58,6 +58,13 @@ export const getUsuario = async (): Promise<Usuario | null> => contexto.getStore
 export async function requireAdmin(): Promise<Usuario> {
   const u = await getUsuario();
   if (!u || u.rol !== "admin") throw new Redirigir("/ingresar");
+  return u;
+}
+
+/** Sección Sorteo: el administrador o el personal con usuario «solo sorteos». */
+export async function requireSorteo(): Promise<Usuario> {
+  const u = await getUsuario();
+  if (!u || (u.rol !== "admin" && u.rol !== "sorteo")) throw new Redirigir("/ingresar");
   return u;
 }
 

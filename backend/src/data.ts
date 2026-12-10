@@ -262,7 +262,7 @@ export const DATOS: Record<string, (sp: SP) => Promise<unknown>> = {
 
   async equipo() {
     await requireAdmin();
-    return { admins: await q("SELECT id, nombre, email, activo, creado::text AS creado FROM usuarios WHERE rol = 'admin' ORDER BY id") };
+    return { admins: await q("SELECT id, nombre, email, rol, activo, creado::text AS creado FROM usuarios WHERE rol IN ('admin','sorteo') ORDER BY id") };
   },
 
   // ───────── Portal de socios ─────────

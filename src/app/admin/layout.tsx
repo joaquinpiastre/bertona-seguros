@@ -7,14 +7,30 @@ import { SubmitButton } from "@/components/panel/Cliente";
 import { Icono } from "@/components/panel/Iconos";
 import { TamanoLetra } from "@/components/panel/TamanoLetra";
 import { dato } from "@/lib/api";
-import { requireAdmin } from "@/lib/auth";
+import { requireSorteo } from "@/lib/auth";
 import { logout } from "@/lib/actions/auth";
 
 export const metadata: Metadata = { title: "Panel de administración", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const u = await requireAdmin();
+  const u = await requireSorteo();
+  // Usuario «solo sorteos»: ve únicamente la sección Sorteo (el resto del panel lo bloquea también el servidor).
+  if (u.rol === "sorteo") {
+    return (
+      <div className="escala-panel min-h-screen bg-soft">
+        <div className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-2 bg-brand-900 px-4 py-2">
+          <Link href="/admin/sorteo/semanal"><Logo light /></Link>
+          <div className="flex items-center gap-2">
+            <span className="hidden max-w-48 truncate text-sm text-brand-100 sm:block">{u.nombre}</span>
+            <TamanoLetra claro />
+            <form action={logout}><SubmitButton variant="ghost" small pendiente="Saliendo…">Salir</SubmitButton></form>
+          </div>
+        </div>
+        <main className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">{children}</main>
+      </div>
+    );
+  }
   const cont = await dato<{ alertas: number; pagos: number; chat?: number }>("contadores").catch(() => ({ alertas: 0, pagos: 0, chat: 0 }));
   return (
     <div className="escala-panel min-h-screen bg-soft pb-24 lg:flex lg:pb-0">
